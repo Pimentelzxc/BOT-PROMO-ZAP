@@ -7,6 +7,7 @@ import request from 'supertest';
 import express from 'express';
 import { createVorkaChannelRouter } from '../../integrations/evolution-channel/router.js';
 import { checkWhatsApp } from '../src/operations/diagnostics.js';
+import sharp from 'sharp';
 
 const owner='11111111-1111-4111-8111-111111111111';
 const queueId='22222222-2222-4222-8222-222222222222';
@@ -126,4 +127,84 @@ test('diagnóstico do adaptador exige o JID esperado e administração, além de
   checkedChannel=channel;role='SUBSCRIBER';
   await assert.rejects(checkWhatsApp(config),/não confirmou/);
   assert.ok(!calls.some(url=>url.includes('sendText')));
+});
+
+test('foto e legenda usam uma única mensagem; imagem inválida nunca cai para texto', async (t) => {
+  const jpeg = await sharp({ create: { width: 12, height: 8, channels: 3, background: '#a870ef' } }).jpeg().toBuffer();
+  const image = { base64: jpeg.toString('base64'), mimeType: 'image/jpeg' as const };
+  const imageUrl = 'https://images.fixture.example/product.png';
+  const mediaConfig: Config = { ...config, discovery: { ...config.discovery!, mediaVerified: true } };
+  const proof = { ...snapshot, context: runtimeHash(mediaConfig), imageUrl };
+  let invalid = false; let simulated = false; let preparations = 0; let claims = 0;
+  const sent: { url: string; body: any }[] = [];
+  t.mock.method(globalThis, 'fetch', async (input: unknown, init?: RequestInit) => {
+    const url = String(input);
+    if (url.endsWith('/rpc/bind_v1_owner') || url.endsWith('/rpc/recover_manual_publications')) return json(null);
+    if (url.endsWith('/rpc/manual_publication_policy')) return json({ live: !simulated, test_mode: simulated, emergency_stopped: false, revision: 3 });
+    if (url.includes('/rest/v1/publication_queue?')) return json([{ id: queueId, status: 'awaiting_approval', publication_mode: 'manual', offers: { id: offerId, updated_at: updatedAt, discovery_id: null, image_url: imageUrl } }]);
+    if (url.endsWith('/rpc/claim_manual_publication')) { claims++; return json('44444444-4444-4444-8444-444444444444'); }
+    if (url.includes('/instance/connectionState/')) return json({ instance: { state: 'open' } });
+    if (url.includes('/vorka/channel/send')) {
+      sent.push({ url, body: JSON.parse(String(init?.body)) });
+      return json({ key: { id: 'fixture-image-id', remoteJid: channel } });
+    }
+    if (url.endsWith('/rpc/finish_manual_publication')) return json(null);
+    throw new Error('Unexpected endpoint');
+  });
+  const service = manualPublication(mediaConfig, { prepareImage: async (url) => {
+    preparations++; assert.equal(url, imageUrl); if (invalid) throw new Error('broken photo'); return image;
+  } });
+  const result = await service.send(owner, queueId, proof, false);
+  assert.equal(result.kind, 'accepted');
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].url, /sendImage/);
+  assert.deepEqual(sent[0].body, { number: channel, imageBase64: image.base64, caption: snapshot.message });
+  invalid = true;
+  await assert.rejects(service.send(owner, queueId, proof, false), /Nenhuma mensagem enviada/);
+  assert.equal(sent.length, 1); assert.equal(claims, 1);
+  invalid = false; simulated = true;
+  const dry = await service.send(owner, queueId, proof, false);
+  assert.equal(dry.kind, 'simulated'); assert.equal((dry as any).image_included, true);
+  assert.equal(sent.length, 1); assert.equal(claims, 1);
+  simulated = false;
+  await service.send(owner, queueId, proof, false, false);
+  assert.equal(preparations, 3);
+  assert.match(sent[1].url, /sendText/);
+  await assert.rejects(service.send(owner, queueId, { ...proof, imageUrl: 'https://other.fixture.example/photo.png' }, false), /foto mudou/);
+});
+
+test('adaptador valida a foto sem enviar e publica imagem com legenda numa única chamada ao socket', async () => {
+  const jpeg = await sharp({ create: { width: 12, height: 8, channels: 3, background: '#a870ef' } }).jpeg().toBuffer();
+  const messages: any[] = [];
+  let role = 'OWNER'; let uncertain = false;
+  const socket = {
+    async newsletterMetadata() { return { id: channel, viewer_metadata: { role } }; },
+    async sendMessage(jid: string, content: any) {
+      messages.push({ jid, content });
+      if (uncertain) throw new Error('timeout');
+      return { key: { id: 'fixture-image-id', remoteJid: jid } };
+    },
+  };
+  const app = express(); app.use(express.json({ limit: '8mb' }));
+  app.use(createVorkaChannelRouter([(req, res, next) => { if (req.get('apikey') !== 'fixture-auth') res.sendStatus(401); else next(); }], () => socket, { instance: 'vorka-promo', invite: 'FixtureInviteToken1234' }));
+  const payload = { number: channel, imageBase64: jpeg.toString('base64'), caption: 'Oferta de fixture com afiliado' };
+  await request(app).post('/sendImage/vorka-promo').send(payload).expect(401);
+  const validated = await request(app).post('/validateImage/vorka-promo').set('apikey', 'fixture-auth').send(payload).expect(200);
+  assert.equal(validated.body.sent, false); assert.equal(messages.length, 0);
+  await request(app).post('/sendImage/vorka-promo').set('apikey', 'fixture-auth').send({ ...payload, number: '123@g.us' }).expect(422);
+  await request(app).post('/sendImage/vorka-promo').set('apikey', 'fixture-auth').send({ ...payload, imageBase64: 'https://127.0.0.1/photo.jpg' }).expect(422);
+  await request(app).post('/sendImage/vorka-promo').set('apikey', 'fixture-auth').send({ ...payload, imageBase64: Buffer.from('<svg/>').toString('base64') }).expect(422);
+  assert.equal(messages.length, 0);
+  role = 'SUBSCRIBER';
+  await request(app).post('/sendImage/vorka-promo').set('apikey', 'fixture-auth').send(payload).expect(422);
+  assert.equal(messages.length, 0);
+  role = 'OWNER';
+  await request(app).post('/sendImage/vorka-promo').set('apikey', 'fixture-auth').send(payload).expect(201);
+  assert.equal(messages.length, 1); assert.equal(messages[0].jid, channel);
+  assert.equal(messages[0].content.caption, payload.caption);
+  assert.equal(messages[0].content.text, undefined);
+  assert.equal((await sharp(messages[0].content.image).metadata()).format, 'jpeg');
+  uncertain = true;
+  await request(app).post('/sendImage/vorka-promo').set('apikey', 'fixture-auth').send(payload).expect(502);
+  assert.equal(messages.length, 2);
 });

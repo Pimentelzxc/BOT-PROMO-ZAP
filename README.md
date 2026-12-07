@@ -6,7 +6,7 @@ Central de ofertas e marketing de afiliados com React, Vite, TypeScript, Tailwin
 
 ## O que está disponível
 
-- **Publicação por clique:** ofertas cadastradas podem ser enviadas em texto pela Evolution após configurar o canal e autorizar o modo supervisionado. Inclui simulação, proteção contra duplicatas e parada de emergência. Requer a migration `202612070005_manual_publish.sql`. [Instalação e limitações](docs/PUBLICAR_NO_CANAL.md).
+- **Publicação por clique:** ofertas cadastradas podem ser enviadas com foto e texto na legenda pela Evolution após configurar o canal e autorizar o modo supervisionado. Inclui prévia, escolha de somente texto, simulação, proteção contra duplicatas e parada de emergência. Requer a migration `202612070005_manual_publish.sql`; o suporte a foto não exige outro SQL. [Instalação e limitações](docs/PUBLICAR_NO_CANAL.md).
 
 - **Front preparado para Vercel:** pastas `front/` e `back/`, URL externa da API, CORS por origem e configuração de build. O backend e a Evolution continuam no Docker. [Passo a passo de publicação](docs/VERCEL.md).
 

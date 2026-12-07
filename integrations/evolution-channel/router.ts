@@ -1,8 +1,9 @@
 import { Router, type RequestHandler } from 'express';
+import sharp from 'sharp';
 
 interface ChannelSocket {
   newsletterMetadata(type: 'invite' | 'jid', key: string): Promise<any>;
-  sendMessage(jid: string, message: { text: string; linkPreview: null }): Promise<any>;
+  sendMessage(jid: string, message: { text: string; linkPreview: null } | { image: Buffer; caption: string; mimetype: 'image/jpeg' }): Promise<any>;
 }
 export function createVorkaChannelRouter(
   guards: RequestHandler[],
@@ -55,7 +56,7 @@ export function createVorkaChannelRouter(
   router.post('/resolve/:instanceName', ...guards, async (req, res) => {
     try {
       const { id, name, role } = await resolve(String(req.params.instanceName));
-      return res.json({ id, name, role, adapter: 'vorka-channel-v1', media: false });
+      return res.json({ id, name, role, adapter: 'vorka-channel-v1', media: true, media_types: ['image/jpeg'] });
     } catch (error: any) { return res.status(422).json({
       error: 'Não foi possível confirmar o canal e a permissão de administrador. Nenhuma mensagem enviada.',
       code: error?.channelCode || 'WHATSAPP_METADATA_QUERY_FAILED',
@@ -70,11 +71,44 @@ export function createVorkaChannelRouter(
     try { target = await resolve(String(req.params.instanceName)); }
     catch { return res.status(422).json({ error: 'Canal não validado ou conta sem permissão. Nenhuma mensagem enviada.' }); }
     if (number !== target.id) return res.status(422).json({ error: 'Destino diferente do único canal configurado.' });
+    if (req.aborted || res.destroyed) return;
     try {
       const result = await target.socket.sendMessage(target.id, { text, linkPreview: null });
       if (!result?.key?.id || result.key.remoteJid !== target.id)
         return res.status(502).json({ error: 'Resultado incerto. Verifique o canal antes de tentar novamente.' });
       return res.status(201).json({ key: { id: result.key.id, remoteJid: target.id }, status: 'provider_accepted' });
+    } catch { return res.status(502).json({ error: 'Resultado incerto. Verifique o canal antes de tentar novamente.' }); }
+  });
+  router.post(['/sendImage/:instanceName', '/validateImage/:instanceName'], ...guards, async (req, res) => {
+    const { number, imageBase64 } = req.body || {};
+    const validateOnly = req.path.startsWith('/validateImage/');
+    const caption = req.body?.caption ?? '';
+    const maxBytes = 5 * 1024 * 1024;
+    if (typeof number !== 'string' || typeof imageBase64 !== 'string' || !imageBase64 ||
+      imageBase64.length > Math.ceil(maxBytes / 3) * 4 || typeof caption !== 'string' ||
+      caption.length > 15000 || (!validateOnly && !caption.trim()))
+      return res.status(422).json({ error: 'Foto ou legenda inválida. Nenhuma mensagem enviada.' });
+    let image: Buffer;
+    try {
+      const bytes = Buffer.from(imageBase64, 'base64');
+      if (!bytes.length || bytes.length > maxBytes || bytes.toString('base64') !== imageBase64 ||
+        bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) throw new Error();
+      image = await sharp(bytes, { limitInputPixels: 20000000, failOn: 'warning' }).rotate()
+        .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality: 85 }).toBuffer();
+      if (image.length > maxBytes) throw new Error();
+    } catch { return res.status(422).json({ error: 'A foto está inválida ou excede os limites. Nenhuma mensagem enviada.' }); }
+    let target: Awaited<ReturnType<typeof resolve>>;
+    try { target = await resolve(String(req.params.instanceName)); }
+    catch { return res.status(422).json({ error: 'Canal não validado ou conta sem permissão. Nenhuma mensagem enviada.' }); }
+    if (number !== target.id) return res.status(422).json({ error: 'Destino diferente do único canal configurado.' });
+    if (req.aborted || res.destroyed) return;
+    if (validateOnly) return res.json({ valid: true, bytes: image.length, mime_type: 'image/jpeg', channel: target.id, sent: false });
+    try {
+      const result = await target.socket.sendMessage(target.id, { image, caption, mimetype: 'image/jpeg' });
+      if (!result?.key?.id || result.key.remoteJid !== target.id)
+        return res.status(502).json({ error: 'Resultado incerto. Verifique o canal antes de tentar novamente.' });
+      return res.status(201).json({ key: { id: result.key.id, remoteJid: target.id }, status: 'provider_accepted', image: true });
     } catch { return res.status(502).json({ error: 'Resultado incerto. Verifique o canal antes de tentar novamente.' }); }
   });
   return router;

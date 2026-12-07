@@ -31,7 +31,7 @@ export function WhatsAppPage(props: PageProps) {
         <p>Canal: <strong>{manual?.channel || 'Ainda não configurado no servidor'}</strong></p>
         <p>Instância: <strong>{manual?.instance || 'Não configurada'}</strong></p>
         <p>{manual?.live ? 'Envio por clique ativo. Cada envio exige sua revisão na fila.' : manual?.test_mode ? 'Modo de teste: o botão simula e não envia mensagens.' : 'Envio por clique desativado.'}</p>
-        <p className="muted">A ativação abaixo permite enviar o texto das ofertas cadastradas. A automação das lojas permanece sob o controle do Diagnóstico.</p>
+        <p className="muted">Envie suas ofertas com foto e texto na legenda. A prévia permite escolher somente texto. A automação das lojas permanece sob o controle do Diagnóstico.</p>
         {manual?.message && <p className="form-error">{manual.message}</p>}
         {!manual?.configured && <p>É necessário configurar o JID do canal e validar o suporte da Evolution antes de ativar.</p>}
         {props.authenticated && !manual?.live && (

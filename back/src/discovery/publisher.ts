@@ -1,4 +1,5 @@
 import type { Config } from '../config.js';
+import { preparePublicationImage, type PublicationImage } from '../publication-image.js';
 export type SendResult =
   { kind: 'accepted'; messageId: string } | { kind: 'rejected' | 'uncertain'; error: string };
 export interface ChannelPublisher {
@@ -6,7 +7,7 @@ export interface ChannelPublisher {
   send(
     message: string,
     imageUrl?: string | null,
-    permit?: { beforeSend: () => Promise<boolean>; signal?: AbortSignal },
+    permit?: { beforeSend: () => Promise<boolean>; signal?: AbortSignal; image?: PublicationImage },
   ): Promise<SendResult>;
 }
 export function createPublisher(config: Config): ChannelPublisher {
@@ -51,13 +52,19 @@ export function createPublisher(config: Config): ChannelPublisher {
           };
         return { kind: 'rejected', error: 'Não foi possível verificar a conexão com o provedor.' };
       }
-      const media = Boolean(
-        c.channelAdapter !== 'vorka-v1' && imageUrl &&
-        c.mediaVerified &&
-        ['m.media-amazon.com', 'images-na.ssl-images-amazon.com'].includes(
-          new URL(imageUrl!).hostname,
-        ),
-      );
+      let image = permit.image;
+      if (image && (!c.mediaVerified || c.channelAdapter !== 'vorka-v1'))
+        return { kind: 'rejected', error: 'Envio de foto não habilitado neste adaptador.' };
+      if (c.channelAdapter === 'vorka-v1' && c.mediaVerified && imageUrl && !image) {
+        try { image = await preparePublicationImage(imageUrl); }
+        catch { return { kind: 'rejected', error: 'Não foi possível preparar a foto. Nenhuma mensagem enviada.' }; }
+      }
+      let legacyMedia = false;
+      try {
+        legacyMedia = Boolean(c.channelAdapter !== 'vorka-v1' && imageUrl && c.mediaVerified &&
+          ['m.media-amazon.com', 'images-na.ssl-images-amazon.com'].includes(new URL(imageUrl!).hostname));
+      } catch { return { kind: 'rejected', error: 'URL da imagem inválida.' }; }
+      const media = Boolean(image || legacyMedia);
       // Nunca usar endpoint de grupos ou trocar um canal por outro destino.
       try {
         if (permit.signal?.aborted || !(await permit.beforeSend()))
@@ -67,16 +74,16 @@ export function createPublisher(config: Config): ChannelPublisher {
               'Publicação bloqueada pelo controle central. Revise a fila antes de tentar novamente.',
           };
         const response = await fetch(
-          `${base}/${c.channelAdapter === 'vorka-v1' ? 'vorka/channel/sendText' : `message/${media ? 'sendMedia' : 'sendText'}`}/${encodeURIComponent(c.evolutionInstance)}`,
+          `${base}/${c.channelAdapter === 'vorka-v1' ? `vorka/channel/${image ? 'sendImage' : 'sendText'}` : `message/${media ? 'sendMedia' : 'sendText'}`}/${encodeURIComponent(c.evolutionInstance)}`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', apikey: c.evolutionKey },
             signal: permit.signal
-              ? AbortSignal.any([permit.signal, AbortSignal.timeout(20000)])
-              : AbortSignal.timeout(20000),
+              ? AbortSignal.any([permit.signal, AbortSignal.timeout(media ? 45000 : 20000)])
+              : AbortSignal.timeout(media ? 45000 : 20000),
             redirect: 'error',
             body: JSON.stringify(
-              media
+              image ? { number: c.channelJid, imageBase64: image.base64, caption: message } : media
                 ? { number: c.channelJid, mediatype: 'image', media: imageUrl, caption: message }
                 : { number: c.channelJid, text: message, linkPreview: false },
             ),

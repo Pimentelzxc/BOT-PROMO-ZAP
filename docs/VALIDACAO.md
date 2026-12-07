@@ -6,8 +6,8 @@ Executada em **6 de dezembro de 2026**, no Windows, com Node.js **24.15.0** e np
 | --- | --- |
 | TypeScript do frontend e backend | Aprovado |
 | Build de produção React/Vite e Express | Aprovado |
-| Testes do backend/domínio/banco | 47 aprovados |
-| Playwright desktop e celular | 28 aprovados |
+| Testes do backend/domínio/banco | 51 aprovados |
+| Playwright desktop e celular | 30 aprovados |
 | Front compilado para Vercel com API HTTPS externa simulada | 2 aprovados |
 | PWA de produção, ícones e abertura sem rede | 1 aprovado |
 | Auditoria npm completa e somente produção | 0 vulnerabilidades reportadas |
@@ -84,3 +84,9 @@ Foi salvo backup privado do banco Evolution e de sua configuração, fora do Git
 O envio supervisionado por clique foi habilitado, com `manual_live=true`, `automatic_enabled=false` e emergência inativa. O diagnóstico atualizado confirmou o adaptador, o JID e a função da conta. Uma simulação com oferta cadastrada no banco real retornou `simulated`, preservando o status da fila e a quantidade de registros no histórico. Os 47 testes de backend passaram após a correção da consulta de função pela visão da conta.
 
 A instância ADEGA AUTOMATICA já estava ausente na API e no schema `evolution_api` do PostgreSQL quando sua exclusão foi solicitada; nenhuma outra instância foi excluída. A consulta atual contém apenas `vorka-promo`. Nenhuma mensagem real foi enviada para validar esse desenvolvimento. O envio de mídia não está incluído no adaptador inicial. Consulte [PUBLICAR_NO_CANAL.md](PUBLICAR_NO_CANAL.md).
+
+## Foto com legenda no envio supervisionado
+
+O adaptador recebeu envio de imagem com legenda em uma única chamada ao socket. Foram aprovados 51 testes do backend, incluindo conversão para JPEG sem metadados, limites de bytes/pixels, rejeição de arquivo corrompido/SVG, autenticação e destino do envio de imagem, simulação sem mensagem, falha da foto antes da concessão e ausência de fallback para texto. As telas são verificadas com e sem foto em desktop e celular. A data da fixture do Radar foi fixada no relógio do navegador, pois ela havia ultrapassado a janela real de 24 horas do comparador; a regra de produção foi preservada.
+
+A foto efetivamente cadastrada foi baixada e convertida com sucesso; o adaptador instalado respondeu HTTP 200 no endpoint `validateImage`, com `valid=true` e `sent=false`, após confirmar o canal e a função OWNER. Não foi usada uma publicação real para testar a foto. O controle de envio foi pausado durante a troca das imagens Docker e restaurado apenas se já estava ativo e sem nova parada/teste solicitado pelo administrador. `media_supported=true`, `manual_live=true` e `automatic_enabled=false` foram confirmados após a configuração. A correção não reenvia ofertas já publicadas e não exige nova migration.

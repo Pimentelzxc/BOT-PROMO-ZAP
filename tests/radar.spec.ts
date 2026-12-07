@@ -4,6 +4,8 @@ const monitorId = '55555555-5555-4555-8555-555555555555';
 const matchId = '66666666-6666-4666-8666-666666666666';
 const offerId = '33333333-3333-4333-8333-333333333333';
 async function session(page: Page) {
+  // A fixture possui datas fixas; preserve a janela de atualidade do comparador.
+  await page.clock.setFixedTime(new Date('2026-12-06T12:00:00Z'));
   await page.route('**/favicon.ico', (route) => route.abort());
   const body = Buffer.from(
     JSON.stringify({ sub: owner, exp: 2208988800, role: 'authenticated' }),

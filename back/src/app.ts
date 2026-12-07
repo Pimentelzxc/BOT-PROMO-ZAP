@@ -239,6 +239,7 @@ export function createApp(c: Config) {
           offerId: offer.id,
           updatedAt: offer.updated_at,
           message,
+          imageUrl: offer.image_url || null,
           channel: c.discovery?.channelJid || '',
           context: runtimeHash(c),
           expires: Date.now() + 30 * 60000,
@@ -256,13 +257,13 @@ export function createApp(c: Config) {
     res.json(await manual.authorize(req.userId, input.revision));
   }));
   app.post('/api/queue/:id/publish', route(async (req, res) => {
-    const input = z.object({ proof: z.string().max(20000), verified: z.literal(true), dry_run: z.boolean().default(false) }).strict().parse(req.body);
+    const input = z.object({ proof: z.string().max(20000), verified: z.literal(true), dry_run: z.boolean().default(false), include_image: z.boolean().default(true) }).strict().parse(req.body);
     let snapshot: any;
     try {
       snapshot = JSON.parse(unseal(input.proof, publicationKey, req.userId));
       if (typeof snapshot.expires !== 'number' || snapshot.expires < Date.now() || !snapshot.message || !snapshot.offerId || !snapshot.updatedAt) throw new Error();
     } catch { throw new AppError(422, 'Prévia expirada ou inválida. Prepare a publicação novamente.'); }
-    const result = await manual.send(req.userId, uuid.parse(req.params.id), snapshot, input.dry_run);
+    const result = await manual.send(req.userId, uuid.parse(req.params.id), snapshot, input.dry_run, input.include_image);
     res.status(result.kind === 'uncertain' ? 202 : 200).json(result);
   }));
   app.post(

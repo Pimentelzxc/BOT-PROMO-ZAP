@@ -41,6 +41,7 @@ export function QueuePage(props: PageProps & { onEdit: (offer: Offer) => void })
   } | null>(null);
   const [verified, setVerified] = useState(false);
   const [sendVerified, setSendVerified] = useState(false);
+  const [includeImage, setIncludeImage] = useState(true);
   const [manual, setManual] = useState<any>(null);
   const [clickEligible, setClickEligible] = useState(false);
   const [reschedule, setReschedule] = useState<Queue | null>(null);
@@ -111,6 +112,7 @@ export function QueuePage(props: PageProps & { onEdit: (offer: Offer) => void })
       });
       setVerified(false);
       setSendVerified(false);
+      setIncludeImage(Boolean(result.image_url));
       setClickEligible(Boolean(result.click_publish_eligible));
     } catch (e) {
       props.notify((e as Error).message, true);
@@ -332,7 +334,16 @@ export function QueuePage(props: PageProps & { onEdit: (offer: Offer) => void })
           {clickEligible && (
             <div className="form-stack">
               <p>Canal de destino: <strong>{manual?.channel || 'Ainda não configurado'}</strong></p>
-              <p className="muted">O envio por botão publica o texto. A imagem continua disponível para publicação manual.</p>
+              {message.image ? (
+                <>
+                  <img src={message.image} alt="Foto que será publicada no canal" referrerPolicy="no-referrer" style={{maxWidth:'100%',maxHeight:280,objectFit:'contain'}} />
+                  <label className="checkbox-label">
+                    <input type="checkbox" checked={includeImage} onChange={(e) => setIncludeImage(e.target.checked)} />
+                    Enviar foto junto, com o texto na legenda.
+                  </label>
+                  {includeImage && !manual?.media_supported && <p className="form-error">Envio de foto ainda não habilitado. Aguarde a configuração ou desmarque para enviar somente texto.</p>}
+                </>
+              ) : <p className="muted">Esta oferta não possui foto cadastrada; será enviada somente a mensagem.</p>}
               {!manual?.available || !manual?.configured ? (
                 <div className="notice">
                   <span>{manual?.message || 'Configure o canal e valide a Evolution em WhatsApp.'}</span>
@@ -344,12 +355,12 @@ export function QueuePage(props: PageProps & { onEdit: (offer: Offer) => void })
                     <input type="checkbox" checked={sendVerified} onChange={(e) => setSendVerified(e.target.checked)} />
                     Revisei o preço, a disponibilidade, o link de afiliado e o canal acima.
                   </label>
-                  <button className="button primary" disabled={!sendVerified || working || (!manual.live && !manual.test_mode)}
+                  <button className="button primary" disabled={!sendVerified || working || (!manual.live && !manual.test_mode) || Boolean(message.image && includeImage && !manual.media_supported)}
                     onClick={async () => {
                       setWorking(true);
                       try {
                         const result = await api(`/queue/${message.queue.id}/publish`, {
-                          method: 'POST', body: JSON.stringify({ proof: message.proof, verified: true, dry_run: Boolean(manual.test_mode) }),
+                          method: 'POST', body: JSON.stringify({ proof: message.proof, verified: true, dry_run: Boolean(manual.test_mode), include_image: Boolean(message.image && includeImage) }),
                         });
                         props.notify(result.message, result.kind === 'uncertain');
                         if (result.kind !== 'simulated') { setMessage(null); props.onChanged(); }

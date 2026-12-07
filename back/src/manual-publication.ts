@@ -3,11 +3,12 @@ import type { Config } from './config.js';
 import { AppError } from './domain.js';
 import { dbCheck } from './db.js';
 import { createPublisher } from './discovery/publisher.js';
+import { preparePublicationImage } from './publication-image.js';
 import {
   currentStopEpoch, locallyStopped, publicationSignal, releaseLocalStop, runtimeHash,
 } from './operations/guard.js';
 
-export function manualPublication(config: Config) {
+export function manualPublication(config: Config, dependencies = { prepareImage: preparePublicationImage }) {
   const db = config.serviceRoleKey && config.supabaseUrl
     ? createClient(config.supabaseUrl, config.serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } })
     : null;
@@ -36,7 +37,7 @@ export function manualPublication(config: Config) {
         return { available: true, ...state, live: state.live && !locallyStopped(config),
           configured: publisher.enabled, channel: channel || null,
           instance: config.discovery?.evolutionInstance || null,
-          local_stopped: locallyStopped(config), media_supported: false };
+          local_stopped: locallyStopped(config), media_supported: Boolean(config.discovery?.mediaVerified && config.discovery?.channelAdapter === 'vorka-v1') };
       } catch (error) {
         if (!(error instanceof AppError) || error.status !== 503) throw error;
         return { available: false, live: false, test_mode: true, configured: publisher.enabled,
@@ -58,12 +59,12 @@ export function manualPublication(config: Config) {
       }
       return { message: 'Envio por clique autorizado. A automação não foi ativada.' };
     },
-    async send(owner: string, queueId: string, snapshot: { offerId: string; updatedAt: string; message: string; context: string; channel: string }, dryRun: boolean) {
+    async send(owner: string, queueId: string, snapshot: { offerId: string; updatedAt: string; message: string; context: string; channel: string; imageUrl?: string | null }, dryRun: boolean, includeImage = true) {
       const service = await ready(owner);
       if (snapshot.channel !== channel || snapshot.context !== context())
         throw new AppError(422, 'O canal ou a configuração mudou. Prepare a publicação novamente.');
       const queue = dbCheck(await service.from('publication_queue')
-        .select('id,offer_id,status,scheduled_at,publication_mode,manual_outcome,offers(id,updated_at,discovery_id)')
+        .select('id,offer_id,status,scheduled_at,publication_mode,manual_outcome,offers(id,updated_at,discovery_id,image_url)')
         .eq('id', queueId).eq('user_id', owner).maybeSingle()) as any;
       const offer = Array.isArray(queue?.offers) ? queue.offers[0] : queue?.offers;
       if (!queue || !offer || offer.id !== snapshot.offerId) throw new AppError(404, 'Oferta não encontrada.');
@@ -71,14 +72,24 @@ export function manualPublication(config: Config) {
         throw new AppError(422, 'Este botão é exclusivo das ofertas cadastradas manualmente.');
       if (Date.parse(offer.updated_at) !== Date.parse(snapshot.updatedAt))
         throw new AppError(409, 'Oferta alterada. Prepare a publicação novamente.');
+      if ((offer.image_url || null) !== (snapshot.imageUrl || null))
+        throw new AppError(409, 'A foto mudou. Prepare a publicação novamente.');
       if (!['awaiting_approval', 'pending', 'scheduled', 'failed'].includes(queue.status) || queue.manual_outcome === 'uncertain')
         throw new AppError(409, 'Publicação concluída, em andamento ou com resultado incerto. Confira o canal.');
       if (queue.scheduled_at && Date.parse(queue.scheduled_at) > Date.now())
         throw new AppError(422, 'Horário futuro. Libere a oferta antes de publicar agora.');
       const state = await policy(owner);
+      const wantsImage = Boolean(includeImage && offer.image_url);
+      if (wantsImage && (!config.discovery?.mediaVerified || config.discovery?.channelAdapter !== 'vorka-v1'))
+        throw new AppError(422, 'Envio de foto ainda não habilitado. Configure o adaptador ou selecione enviar somente texto.');
+      let image;
+      if (wantsImage) {
+        try { image = await dependencies.prepareImage(offer.image_url); }
+        catch { throw new AppError(422, 'Não foi possível baixar ou validar a foto. Nenhuma mensagem enviada. Corrija a URL da imagem ou selecione enviar somente texto.'); }
+      }
       if (dryRun || state.test_mode) return {
-        kind: 'simulated', channel: channel || null,
-        message: 'Simulação concluída. Nenhuma mensagem enviada; a oferta continua na fila.',
+        kind: 'simulated', channel: channel || null, image_included: Boolean(image),
+        message: image ? 'Foto e legenda validadas em simulação. Nenhuma mensagem enviada; a oferta continua na fila.' : 'Simulação concluída. Nenhuma mensagem enviada; a oferta continua na fila.',
       };
       if (!state.live || locallyStopped(config) || !publisher.enabled)
         throw new AppError(409, 'Envio por clique bloqueado. Confira WhatsApp, modo de teste e parada de emergência.');
@@ -87,6 +98,7 @@ export function manualPublication(config: Config) {
       }));
       const sending = publicationSignal();
       const result = await publisher.send(snapshot.message, null, {
+        image,
         signal: sending.signal,
         beforeSend: async () => !locallyStopped(config) && Boolean((await policy(owner)).live),
       }).finally(sending.release);
@@ -101,7 +113,7 @@ export function manualPublication(config: Config) {
       }
       if (result.kind === 'rejected') throw new AppError(422, result.error);
       return result.kind === 'accepted'
-        ? { kind: 'accepted', message: 'A Evolution aceitou o texto para o canal configurado. Confira a publicação no WhatsApp.' }
+        ? { kind: 'accepted', image_included: Boolean(image), message: image ? 'A Evolution aceitou a foto com a legenda para o canal configurado. Confira a publicação no WhatsApp.' : 'A Evolution aceitou o texto para o canal configurado. Confira a publicação no WhatsApp.' }
         : { kind: 'uncertain', message: result.error };
     },
   };

@@ -48,7 +48,9 @@ export async function checkWhatsApp(config: Config) {
     const channel = await checked.json() as any;
     if (!checked.ok || channel.id !== c.channelJid || !['OWNER', 'ADMIN'].includes(channel.role))
       throw new AppError(422, 'O adaptador não confirmou o canal configurado e a permissão de administrador. Nenhuma mensagem enviada.');
-    return 'Instância conectada e canal confirmado pelo WhatsApp com permissão de administrador. Consulta sem envio; texto disponível pelo adaptador.';
+    if (c.mediaVerified && channel.media !== true)
+      throw new AppError(422, 'O adaptador instalado não declarou suporte a foto. Atualize a imagem da Evolution antes de publicar com mídia.');
+    return 'Instância conectada e canal confirmado pelo WhatsApp com permissão de administrador. Consulta sem envio; suporte a foto consultado no adaptador.';
   }
   return 'Instância conectada. Nenhuma mensagem enviada. Revise manualmente o suporte e a permissão do canal nesta release antes de autorizar.';
 }
