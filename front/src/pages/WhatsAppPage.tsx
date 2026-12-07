@@ -7,19 +7,58 @@ import { api } from '../lib';
 
 export function WhatsAppPage(props: PageProps) {
   const [publisher, setPublisher] = useState(false);
+  const [manual, setManual] = useState<any>(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (props.authenticated)
       api('/discovery/status')
         .then((data) => setPublisher(Boolean(data.publisher.enabled)))
         .catch(() => {});
   }, [props.authenticated, props.refresh]);
+  useEffect(() => {
+    if (props.authenticated) api('/whatsapp/manual').then(setManual).catch(() => setManual(null));
+  }, [props.authenticated, props.refresh]);
   return (
     <>
       <Heading
         eyebrow="SEU CANAL, SUA COMUNIDADE"
         title="WhatsApp"
-        description="Prepare mensagens para o canal na aba Atualizações."
+        description="Configure o canal e publique suas ofertas pelo painel."
       />
+      <section className="panel form-panel">
+        <h2>Publicação pelo botão</h2>
+        <p>Canal: <strong>{manual?.channel || 'Ainda não configurado no servidor'}</strong></p>
+        <p>Instância: <strong>{manual?.instance || 'Não configurada'}</strong></p>
+        <p>{manual?.live ? 'Envio por clique ativo. Cada envio exige sua revisão na fila.' : manual?.test_mode ? 'Modo de teste: o botão simula e não envia mensagens.' : 'Envio por clique desativado.'}</p>
+        <p className="muted">A ativação abaixo permite enviar o texto das ofertas cadastradas. A automação das lojas permanece sob o controle do Diagnóstico.</p>
+        {manual?.message && <p className="form-error">{manual.message}</p>}
+        {!manual?.configured && <p>É necessário configurar o JID do canal e validar o suporte da Evolution antes de ativar.</p>}
+        {props.authenticated && !manual?.live && (
+          <>
+            <label className="checkbox-label">
+              <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+              Administro o canal acima e autorizo envios somente quando clicar em Publicar.
+            </label>
+            <button className="button primary" disabled={!confirmed || busy || !manual?.available || !manual?.configured}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  const result = await api('/whatsapp/manual/authorize', {method:'POST',body:JSON.stringify({revision:manual.revision,confirmed:true})});
+                  props.notify(result.message); props.onChanged(); setConfirmed(false);
+                } catch(error) { props.notify((error as Error).message,true); }
+                finally {setBusy(false);}
+              }}>Ativar envio por clique</button>
+          </>
+        )}
+        {props.authenticated && <button className="button" disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try { const result=await api('/operations/test-mode',{method:'POST',body:'{}'}); props.notify(result.message); props.onChanged(); }
+            catch(error) {props.notify((error as Error).message,true);} finally {setBusy(false);}
+          }}>Usar modo de teste — sem envio</button>}
+        <button className="button" onClick={() => props.navigate('diagnostics')}>Validar Supabase e WhatsApp no Diagnóstico</button>
+      </section>
       <div className="whatsapp-layout">
         <section className="panel whatsapp-intro">
           <span className="whatsapp-large">
@@ -78,7 +117,7 @@ export function WhatsAppPage(props: PageProps) {
             <span>
               {publisher
                 ? 'Provedor configurado para um canal validado pelo administrador. A conexão é consultada antes de cada envio; esta tela não comprova uma conexão ativa.'
-                : 'Nenhuma sessão de WhatsApp está conectada por este painel. O fluxo manual continua disponível.'}{' '}
+                : 'O canal ainda não foi validado para envio. Confira a instância no Diagnóstico; o fluxo de copiar e publicar continua disponível.'}{' '}
               O pareamento por QR Code ocorre no provedor opcional. Bibliotecas não oficiais exigem
               validação da release, conta e canal administrado e podem gerar restrições à conta.
             </span>

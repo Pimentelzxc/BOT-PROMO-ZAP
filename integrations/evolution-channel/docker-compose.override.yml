@@ -1,0 +1,7 @@
+# Sobrepor ao Compose EXISTENTE da Evolution, apenas após construir e validar a imagem.
+services:
+  api:
+    image: vorka-evolution-channel:2.3.7-v1
+    environment:
+      VORKA_CHANNEL_INSTANCE: ${EVOLUTION_INSTANCE:-vorka-promo}
+      VORKA_CHANNEL_INVITE: ${VORKA_CHANNEL_INVITE:?Configure o código do único canal}

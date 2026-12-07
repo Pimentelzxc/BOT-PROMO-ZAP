@@ -6,8 +6,8 @@ Executada em **6 de dezembro de 2026**, no Windows, com Node.js **24.15.0** e np
 | --- | --- |
 | TypeScript do frontend e backend | Aprovado |
 | Build de produção React/Vite e Express | Aprovado |
-| Testes do backend/domínio/banco | 40 aprovados |
-| Playwright desktop e celular | 26 aprovados |
+| Testes do backend/domínio/banco | 45 aprovados |
+| Playwright desktop e celular | 28 aprovados |
 | Front compilado para Vercel com API HTTPS externa simulada | 2 aprovados |
 | PWA de produção, ícones e abertura sem rede | 1 aprovado |
 | Auditoria npm completa e somente produção | 0 vulnerabilidades reportadas |
@@ -72,3 +72,11 @@ Com autorização do administrador, foi iniciado um Quick Tunnel opcional aponta
 O endereço público respondeu HTTP 200 em `/api/health` e `/api/config`; a configuração pública informou Supabase configurado sem conter os valores das credenciais privadas. As rotas administrativas consultadas sem sessão responderam HTTP 401. O preflight CORS respondeu HTTP 204, permitiu a origem exata da Vercel fornecida pelo administrador e não concedeu acesso a uma origem desconhecida.
 
 O front foi compilado com `VERCEL=1` e a origem HTTPS efetivamente gerada, sem reproduzir a falha de variável ausente. O endereço e as origens autorizadas ficam no `.env` privado; não são gravados como configuração permanente no repositório. Esta verificação ainda depende do cadastro da variável na Vercel e do redeploy do painel. O procedimento e as limitações do endereço temporário estão em [TUNEL_HTTPS.md](TUNEL_HTTPS.md).
+
+## Publicação supervisionada por clique
+
+Foram aprovados 45 testes de backend, 28 testes de navegador em desktop/celular e 2 testes de build Vercel. O novo teste PostgreSQL aplica as cinco migrations e verifica autorização sem habilitar a automação, falta de permissão dos papéis comuns, prévia alterada, concessão única, bloqueio de concorrência, histórico de aceite, resultado incerto, recuperação de concessão vencida e revogação por teste/emergência. O teste de interface simula publicação e aceite no canal, sem contato com o WhatsApp real.
+
+O adaptador de canal foi construído com sucesso a partir da imagem 2.3.7 e da fonte fixada por commit, incluindo TypeScript do upstream. Testes do router usam sockets exclusivos de fixture: exigem autenticação, confirmam OWNER/ADMIN, recusam outra instância ou destino e não enviam quando a função da conta é insuficiente. As imagens oficiais examinadas 2.3.7 e 2.3.8 não possuíam os endpoints necessários; conectar a conta não foi tratado como comprovação do suporte a canal.
+
+Foi salvo backup privado do banco Evolution e de sua configuração, fora do Git. A ativação da imagem personalizada e a aplicação da migration 005 dependem de confirmação/configuração do administrador. Até a consulta autenticada do convite confirmar JID e função, o canal permanece sem autorização de envio. Nenhuma mensagem real foi enviada para validar esse desenvolvimento. O envio de mídia não está incluído no adaptador inicial. Consulte [PUBLICAR_NO_CANAL.md](PUBLICAR_NO_CANAL.md).

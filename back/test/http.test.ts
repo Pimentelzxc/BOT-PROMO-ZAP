@@ -35,6 +35,9 @@ test('endpoints administrativos exigem Bearer e não aceitam segredo como chave 
   };
   await request(createApp(config)).get('/api/dashboard').expect(401);
   await request(createApp(config)).get('/api/operations/status').expect(401);
+  await request(createApp(config)).get('/api/whatsapp/manual').expect(401);
+  await request(createApp(config)).post('/api/whatsapp/manual/authorize').send({ revision: 1, confirmed: true }).expect(401);
+  await request(createApp(config)).post('/api/queue/22222222-2222-4222-8222-222222222222/publish').send({proof:'invalid',verified:true}).expect(401);
   await request(createApp(config))
     .post('/api/operations/authorize')
     .send({ confirmed_live: true })
@@ -156,6 +159,10 @@ test('prévia assinada preserva a mensagem e rejeita confirmação adulterada', 
     .expect(200);
   assert.match(preview.body.message, /99,90/);
   assert.match(preview.body.message, /podemos receber uma comissão/);
+  await request(app).post(`/api/queue/${queueId}/publish`).set('Authorization', 'Bearer sessao-de-teste')
+    .send({ proof: 'adulterado', verified: true }).expect(422);
+  await request(app).post(`/api/queue/${queueId}/publish`).set('Authorization', 'Bearer sessao-de-teste')
+    .send({ proof: preview.body.proof, verified: true, number: 'outro-destino' }).expect(422);
   await request(app)
     .post(`/api/queue/${queueId}/action`)
     .set('Authorization', 'Bearer sessao-de-teste')

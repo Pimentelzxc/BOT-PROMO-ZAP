@@ -97,6 +97,7 @@ export interface Offer {
   publication_queue?: Queue[];
 }
 export interface Queue {
+  publication_history?: { delivery_mode: string } | { delivery_mode: string }[] | null;
   publication_mode?: 'manual' | 'automatic';
   id: string;
   status: string;

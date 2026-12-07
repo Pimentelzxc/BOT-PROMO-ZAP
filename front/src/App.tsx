@@ -476,6 +476,7 @@ export function App() {
                   Execute as quatro migrations, de 202612060001_initial.sql até
                   202612060004_v1_operations.sql, em ordem, no SQL Editor. Aplique apenas as que
                   ainda não foram executadas.
+                  Para o botão de envio no canal, aplique também 202612070005_manual_publish.sql.
                 </p>
               </div>
             </li>

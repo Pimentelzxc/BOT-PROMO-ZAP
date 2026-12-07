@@ -6,6 +6,8 @@ Central de ofertas e marketing de afiliados com React, Vite, TypeScript, Tailwin
 
 ## O que está disponível
 
+- **Publicação por clique:** ofertas cadastradas podem ser enviadas em texto pela Evolution após configurar o canal e autorizar o modo supervisionado. Inclui simulação, proteção contra duplicatas e parada de emergência. Requer a migration `202612070005_manual_publish.sql`. [Instalação e limitações](docs/PUBLICAR_NO_CANAL.md).
+
 - **Front preparado para Vercel:** pastas `front/` e `back/`, URL externa da API, CORS por origem e configuração de build. O backend e a Evolution continuam no Docker. [Passo a passo de publicação](docs/VERCEL.md).
 
 - **Integração Docker com Evolution existente:** instância exclusiva, conexão de rede, credencial privada no backend e inicialização idempotente. [Endereços, QR Code e comandos](docs/DOCKER_EVOLUTION.md).
@@ -74,7 +76,7 @@ O painel também funciona antes da configuração, exibindo orientações e mét
 ## Configurar o Supabase
 
 1. Crie um projeto no Supabase.
-2. No **SQL Editor**, execute as migrations da pasta `supabase/migrations` em ordem: `202612060001_initial.sql` → `202612060002_discovery.sql` → `202612060003_radar.sql` → `202612060004_v1_operations.sql`. Em instalações existentes, execute **somente as ainda não aplicadas**. A atualização preserva ofertas, templates, filas e contas existentes.
+2. No **SQL Editor**, execute as migrations da pasta `supabase/migrations` em ordem: `202612060001_initial.sql` → `202612060002_discovery.sql` → `202612060003_radar.sql` → `202612060004_v1_operations.sql` → `202612070005_manual_publish.sql`. Em instalações existentes, execute **somente as ainda não aplicadas**. A atualização preserva ofertas, templates, filas e contas existentes.
 3. Em **Authentication → Users**, crie o administrador com e-mail confirmado e senha forte. Desative novos cadastros públicos em Authentication para esta instalação administrativa. A interface não fornece cadastro aberto.
 4. Copie a URL e a chave **pública anon ou publishable** para o `.env`. Nunca use a chave `service_role` ou `sb_secret_...` em `SUPABASE_ANON_KEY`.
 5. Informe **exatamente um e-mail** em `ADMIN_EMAILS`. A V1.0 rejeita múltiplos administradores. O primeiro acesso aos controles vincula esse administrador à instalação.

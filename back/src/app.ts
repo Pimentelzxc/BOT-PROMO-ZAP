@@ -22,6 +22,8 @@ import { discoveryRouter } from './discovery/routes.js';
 import { createPublisher } from './discovery/publisher.js';
 import { radarRouter } from './radar/routes.js';
 import { operationsRouter } from './operations/routes.js';
+import { manualPublication } from './manual-publication.js';
+import { runtimeHash } from './operations/guard.js';
 
 interface AuthRequest extends Request {
   db: SupabaseClient;
@@ -57,6 +59,7 @@ function assertPublicKey(key: string) {
 export function createApp(c: Config) {
   const app = express();
   const publicationKey = randomBytes(32).toString('hex');
+  const manual = manualPublication(c);
   app.disable('x-powered-by');
   if (c.trustProxy) app.set('trust proxy', 1);
   app.use(helmet());
@@ -196,7 +199,7 @@ export function createApp(c: Config) {
       let query = req.db
         .from('publication_queue')
         .select(
-          'id,user_id,offer_id,status,scheduled_at,attempts,last_error,created_at,updated_at,publication_mode,offers(*)',
+          'id,user_id,offer_id,status,scheduled_at,attempts,last_error,created_at,updated_at,publication_mode,offers(*),publication_history(delivery_mode)',
           { count: 'exact' },
         )
         .order('created_at', { ascending: false });
@@ -236,14 +239,32 @@ export function createApp(c: Config) {
           offerId: offer.id,
           updatedAt: offer.updated_at,
           message,
+          channel: c.discovery?.channelJid || '',
+          context: runtimeHash(c),
           expires: Date.now() + 30 * 60000,
         }),
         publicationKey,
         req.userId,
       );
-      res.json({ message, proof, image_url: offer.image_url, mode: 'manual' });
+      res.json({ message, proof, image_url: offer.image_url, mode: 'manual',
+        click_publish_eligible: !offer.discovery_id, channel: c.discovery?.channelJid || null });
     }),
   );
+  app.get('/api/whatsapp/manual', route(async (req, res) => res.json(await manual.status(req.userId))));
+  app.post('/api/whatsapp/manual/authorize', route(async (req, res) => {
+    const input = z.object({ revision: z.number().int().min(1), confirmed: z.literal(true) }).strict().parse(req.body);
+    res.json(await manual.authorize(req.userId, input.revision));
+  }));
+  app.post('/api/queue/:id/publish', route(async (req, res) => {
+    const input = z.object({ proof: z.string().max(20000), verified: z.literal(true), dry_run: z.boolean().default(false) }).strict().parse(req.body);
+    let snapshot: any;
+    try {
+      snapshot = JSON.parse(unseal(input.proof, publicationKey, req.userId));
+      if (typeof snapshot.expires !== 'number' || snapshot.expires < Date.now() || !snapshot.message || !snapshot.offerId || !snapshot.updatedAt) throw new Error();
+    } catch { throw new AppError(422, 'Prévia expirada ou inválida. Prepare a publicação novamente.'); }
+    const result = await manual.send(req.userId, uuid.parse(req.params.id), snapshot, input.dry_run);
+    res.status(result.kind === 'uncertain' ? 202 : 200).json(result);
+  }));
   app.post(
     '/api/queue/:id/action',
     route(async (req, res) => {

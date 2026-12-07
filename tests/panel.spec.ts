@@ -44,7 +44,7 @@ test('guia abre e explica os passos de conexão', async ({ page }) => {
 test('WhatsApp distingue publicação manual de integração conectada', async ({ page }) => {
   await page.goto('/#whatsapp');
   await expect(page.getByText('Modo manual disponível')).toBeVisible();
-  await expect(page.getByText(/Nenhuma sessão de WhatsApp está conectada/)).toBeVisible();
+  await expect(page.getByText(/O canal ainda não foi validado para envio/)).toBeVisible();
   await page.getByRole('button', { name: 'Abrir fila de publicações' }).click();
   await expect(page.getByText('Seu espaço de trabalho começa aqui')).toBeVisible();
 });

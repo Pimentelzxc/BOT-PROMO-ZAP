@@ -40,9 +40,19 @@ export function QueuePage(props: PageProps & { onEdit: (offer: Offer) => void })
     image: string | null;
   } | null>(null);
   const [verified, setVerified] = useState(false);
+  const [sendVerified, setSendVerified] = useState(false);
+  const [manual, setManual] = useState<any>(null);
+  const [clickEligible, setClickEligible] = useState(false);
   const [reschedule, setReschedule] = useState<Queue | null>(null);
   const [schedule, setSchedule] = useState('');
   const [working, setWorking] = useState(false);
+  useEffect(() => {
+    if (props.authenticated) api('/whatsapp/manual').then(setManual).catch(() => setManual(null));
+  }, [props.authenticated, props.refresh]);
+  const accepted = (item: Queue) => {
+    const history = Array.isArray(item.publication_history) ? item.publication_history[0] : item.publication_history;
+    return item.publication_mode === 'automatic' || history?.delivery_mode === 'provider_accepted';
+  };
   useEffect(() => {
     let active = true;
     setBusy(true);
@@ -100,6 +110,8 @@ export function QueuePage(props: PageProps & { onEdit: (offer: Offer) => void })
         image: result.image_url,
       });
       setVerified(false);
+      setSendVerified(false);
+      setClickEligible(Boolean(result.click_publish_eligible));
     } catch (e) {
       props.notify((e as Error).message, true);
     } finally {
@@ -122,7 +134,7 @@ export function QueuePage(props: PageProps & { onEdit: (offer: Offer) => void })
       <div className="notice">
         <MessageCircle size={19} />
         <span>
-          <strong>Cada origem mantém sua permissão.</strong> Itens manuais exigem cópia e confirmação no canal. Itens automáticos são identificados e passam por revalidação oficial antes do envio.
+          <strong>Você escolhe quando publicar.</strong> Ofertas cadastradas podem ser enviadas pelo botão após configurar o WhatsApp. Coletas e envios automáticos mantêm suas próprias permissões.
         </span>
       </div>
       <div className="panel">
@@ -188,7 +200,7 @@ export function QueuePage(props: PageProps & { onEdit: (offer: Offer) => void })
                             : 'purple'
                     }
                   >
-                    {item.status === 'published' && item.publication_mode === 'automatic'
+                    {item.status === 'published' && accepted(item)
                       ? 'Aceita pelo provedor'
                       : statusNames[item.status]}
                   </Badge>
@@ -218,14 +230,14 @@ export function QueuePage(props: PageProps & { onEdit: (offer: Offer) => void })
                       </button>
                     )}
                   {item.publication_mode !== 'automatic' &&
-                    ['pending', 'scheduled'].includes(item.status) && (
+                    ['awaiting_approval', 'pending', 'scheduled', 'failed'].includes(item.status) && (
                       <button
                         className="button small primary"
                         disabled={working}
                         onClick={() => prepare(item)}
                       >
                         <Send size={14} />
-                        Preparar publicação
+                        Publicar
                       </button>
                     )}
                   {!['published', 'publishing'].includes(item.status) && (
@@ -264,7 +276,7 @@ export function QueuePage(props: PageProps & { onEdit: (offer: Offer) => void })
                   {item.status === 'published' && (
                     <span className="muted small-text">
                       <CheckCheck size={15} />
-                      {item.publication_mode === 'automatic'
+                      {accepted(item)
                         ? 'O provedor aceitou o envio. Este registro não confirma leitura nem entrega final.'
                         : 'Publicação declarada pelo administrador. Sem confirmação de entrega por API.'}
                     </span>
@@ -313,11 +325,43 @@ export function QueuePage(props: PageProps & { onEdit: (offer: Offer) => void })
           <div className="notice">
             <MessageCircle size={18} />
             <span>
-              Publique o conteúdo no canal da aba Atualizações do WhatsApp. Depois, registre a
-              confirmação abaixo.
+              {clickEligible ? 'Confira o texto e o canal antes de enviar pela Evolution.' : 'Esta oferta usa a divulgação manual: copie o conteúdo e publique no WhatsApp.'}
             </span>
           </div>
           <pre className="message-output">{message.text}</pre>
+          {clickEligible && (
+            <div className="form-stack">
+              <p>Canal de destino: <strong>{manual?.channel || 'Ainda não configurado'}</strong></p>
+              <p className="muted">O envio por botão publica o texto. A imagem continua disponível para publicação manual.</p>
+              {!manual?.available || !manual?.configured ? (
+                <div className="notice">
+                  <span>{manual?.message || 'Configure o canal e valide a Evolution em WhatsApp.'}</span>
+                  <button onClick={() => { setMessage(null); props.navigate('whatsapp'); }}>Configurar WhatsApp</button>
+                </div>
+              ) : (
+                <>
+                  <label className="checkbox-label">
+                    <input type="checkbox" checked={sendVerified} onChange={(e) => setSendVerified(e.target.checked)} />
+                    Revisei o preço, a disponibilidade, o link de afiliado e o canal acima.
+                  </label>
+                  <button className="button primary" disabled={!sendVerified || working || (!manual.live && !manual.test_mode)}
+                    onClick={async () => {
+                      setWorking(true);
+                      try {
+                        const result = await api(`/queue/${message.queue.id}/publish`, {
+                          method: 'POST', body: JSON.stringify({ proof: message.proof, verified: true, dry_run: Boolean(manual.test_mode) }),
+                        });
+                        props.notify(result.message, result.kind === 'uncertain');
+                        if (result.kind !== 'simulated') { setMessage(null); props.onChanged(); }
+                      } catch (error) { props.notify((error as Error).message, true); props.onChanged(); }
+                      finally { setWorking(false); }
+                    }}>
+                    <Send size={16} />{working ? 'Processando…' : manual.test_mode ? 'Simular publicação — sem envio' : 'Publicar no canal'}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
           <div className="actions">
             <button
               className="button"
@@ -361,10 +405,7 @@ export function QueuePage(props: PageProps & { onEdit: (offer: Offer) => void })
               checked={verified}
               onChange={(e) => setVerified(e.target.checked)}
             />
-            <span>
-              Revisei novamente o preço e a disponibilidade e já publiquei esta oferta manualmente
-              no canal correto.
-            </span>
+            <span>Já publiquei esta oferta manualmente no canal correto e quero apenas registrar a confirmação.</span>
           </label>
           <button
             className="button primary full-width"

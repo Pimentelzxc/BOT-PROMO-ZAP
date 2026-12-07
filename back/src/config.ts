@@ -21,6 +21,7 @@ export interface Config {
     channelJid: string;
     channelVerified: boolean;
     mediaVerified: boolean;
+    channelAdapter?: 'evolution' | 'vorka-v1';
   };
   radar?: {
     workerEnabled: boolean;
@@ -56,6 +57,7 @@ export const config: Config = {
     channelJid: process.env.WHATSAPP_CHANNEL_JID || '',
     channelVerified: process.env.WHATSAPP_CHANNEL_VERIFIED === 'true',
     mediaVerified: process.env.WHATSAPP_CHANNEL_MEDIA_VERIFIED === 'true',
+    channelAdapter: process.env.EVOLUTION_CHANNEL_ADAPTER === 'vorka-v1' ? 'vorka-v1' : 'evolution',
   },
   radar: {
     workerEnabled: process.env.RADAR_WORKER_ENABLED === 'true',

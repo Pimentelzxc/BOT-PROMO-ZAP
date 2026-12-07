@@ -52,7 +52,7 @@ export function createPublisher(config: Config): ChannelPublisher {
         return { kind: 'rejected', error: 'Não foi possível verificar a conexão com o provedor.' };
       }
       const media = Boolean(
-        imageUrl &&
+        c.channelAdapter !== 'vorka-v1' && imageUrl &&
         c.mediaVerified &&
         ['m.media-amazon.com', 'images-na.ssl-images-amazon.com'].includes(
           new URL(imageUrl!).hostname,
@@ -67,7 +67,7 @@ export function createPublisher(config: Config): ChannelPublisher {
               'Publicação bloqueada pelo controle central. Revise a fila antes de tentar novamente.',
           };
         const response = await fetch(
-          `${base}/message/${media ? 'sendMedia' : 'sendText'}/${encodeURIComponent(c.evolutionInstance)}`,
+          `${base}/${c.channelAdapter === 'vorka-v1' ? 'vorka/channel/sendText' : `message/${media ? 'sendMedia' : 'sendText'}`}/${encodeURIComponent(c.evolutionInstance)}`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', apikey: c.evolutionKey },

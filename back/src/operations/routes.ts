@@ -95,7 +95,7 @@ export function operationsRouter(config: Config) {
         },
         message: policy.live
           ? 'Autorização central ativa. Cada oferta ainda passa por todas as validações.'
-          : 'Publicação real bloqueada. Coleta, revisão manual e testes permanecem disponíveis.',
+          : 'Automação bloqueada. O envio por clique possui autorização separada em WhatsApp; coleta, revisão e testes permanecem disponíveis.',
       });
     }),
   );
