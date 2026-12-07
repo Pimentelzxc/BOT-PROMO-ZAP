@@ -1,0 +1,42 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: back/Dockerfile
+      args:
+        INSTALL_CHROMIUM: ${INSTALL_CHROMIUM:-false}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      APP_ORIGIN: ${DOCKER_APP_ORIGIN:-http://localhost:8080}
+      PUBLIC_BASE_URL: ${DOCKER_PUBLIC_BASE_URL:-http://localhost:8080}
+      TRUST_PROXY: 'true'
+      RADAR_WORKER_ENABLED: ${RADAR_WORKER_ENABLED:-false}
+      RADAR_BATCH_SIZE: ${RADAR_BATCH_SIZE:-2}
+      TELEGRAM_NOTIFICATIONS_ENABLED: ${TELEGRAM_NOTIFICATIONS_ENABLED:-false}
+      VORKA_STATE_DIR: /app/state
+    volumes:
+      - vorka-state:/app/state
+    expose:
+      - '3001'
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+  web:
+    build:
+      context: .
+      dockerfile: front/Dockerfile
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${VORKA_WEB_PORT:-8080}:80'
+    depends_on:
+      api:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  vorka-state:

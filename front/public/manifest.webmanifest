@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "VORKA PROMO BOT",
+  "short_name": "Vorka",
+  "description": "Sua central de ofertas e afiliados",
+  "start_url": "/",
+  "scope": "/",
+  "theme_color": "#a477ff",
+  "background_color": "#0c0d11",
+  "display": "standalone",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

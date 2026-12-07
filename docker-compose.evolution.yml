@@ -1,0 +1,9 @@
+# Integra o Vorka à Evolution existente, preservando seu banco e suas sessões.
+# Use scripts/docker-up.ps1 para conectar a rede de forma idempotente.
+services:
+  api:
+    environment:
+      EVOLUTION_API_URL: ${EVOLUTION_DOCKER_URL:-http://vorka-evolution:8080}
+networks:
+  default:
+    name: ${VORKA_DOCKER_NETWORK:-vorka-local}

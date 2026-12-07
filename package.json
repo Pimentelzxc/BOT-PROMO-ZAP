@@ -1,0 +1,32 @@
+{
+  "name": "vorka-promo-bot",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "workspaces": [
+    "front",
+    "back"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB -c magenta,cyan \"npm run dev -w back\" \"npm run dev -w front\"",
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test -w back",
+    "test:e2e": "playwright test",
+    "test:pwa": "playwright test --config playwright.production.config.ts",
+    "test:docker": "playwright test --config playwright.docker.config.ts",
+    "test:vercel": "playwright test --config playwright.vercel.config.ts",
+    "check": "npm run typecheck && npm test && npm run build",
+    "dev:back": "npm run dev -w back",
+    "dev:front": "npm run dev -w front",
+    "build:back": "npm run build -w back",
+    "build:front": "npm run build -w front"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "concurrently": "^9.2.1"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}
