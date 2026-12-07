@@ -1,7 +1,7 @@
 import { Router, type RequestHandler } from 'express';
 
 interface ChannelSocket {
-  newsletterMetadata(type: 'invite', key: string): Promise<any>;
+  newsletterMetadata(type: 'invite' | 'jid', key: string): Promise<any>;
   sendMessage(jid: string, message: { text: string; linkPreview: null }): Promise<any>;
 }
 export function createVorkaChannelRouter(
@@ -13,20 +13,42 @@ export function createVorkaChannelRouter(
   },
 ) {
   const router = Router();
+  const failure = (code: string, details: Record<string, unknown> = {}) =>
+    Object.assign(new Error('Channel resolution failed'), { channelCode: code, channelDetails: details });
+  const channelJid = (value: unknown) => {
+    const id = String(value || '');
+    return /^\d+@newsletter$/.test(id) ? id : /^\d+$/.test(id) ? `${id}@newsletter` : '';
+  };
   async function resolve(instance: string) {
     if (instance !== settings.instance || !/^[a-zA-Z0-9]{10,80}$/.test(settings.invite))
-      throw new Error('Canal ou instância não configurados para este adaptador.');
+      throw failure('CHANNEL_NOT_CONFIGURED');
     const socket = socketFor(instance);
-    if (!socket?.newsletterMetadata) throw new Error('Instância sem suporte a metadados de canal.');
+    if (!socket?.newsletterMetadata) throw failure('SOCKET_METADATA_UNAVAILABLE');
     let timer: ReturnType<typeof setTimeout>;
+    const readMetadata = async () => {
+      const initial = await socket.newsletterMetadata('invite', settings.invite);
+      const id = channelJid(initial?.id);
+      // O convite pode fornecer somente a visão pública. Consulte o mesmo JID
+      // para obter os metadados da conta, sem alterar ou seguir o canal.
+      if (id && !initial?.viewer_metadata?.role) {
+        const accountView = await socket.newsletterMetadata('jid', id);
+        if (channelJid(accountView?.id) !== id) throw failure('CHANNEL_ID_CHANGED');
+        return accountView;
+      }
+      return initial;
+    };
     const metadata: any = await Promise.race([
-      socket.newsletterMetadata('invite', settings.invite),
+      readMetadata(),
       new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Tempo de consulta excedido.')), 10000); }),
     ]).finally(() => clearTimeout(timer));
-    const rawId = String(metadata?.id || '');
-    const id = /^\d+@newsletter$/.test(rawId) ? rawId : /^\d+$/.test(rawId) ? `${rawId}@newsletter` : '';
+    const id = channelJid(metadata?.id);
     const role = String(metadata?.viewer_metadata?.role || '').toUpperCase();
-    if (!id || !['OWNER', 'ADMIN'].includes(role)) throw new Error('O WhatsApp não confirmou um canal administrado pela conta conectada.');
+    if (!id) throw failure('CHANNEL_ID_NOT_CONFIRMED', { metadata_keys: metadata && typeof metadata === 'object' ? Object.keys(metadata).slice(0,12) : [] });
+    if (!['OWNER', 'ADMIN'].includes(role)) throw failure('CHANNEL_ADMIN_NOT_CONFIRMED', {
+      role: /^[A-Z_]{1,30}$/.test(role) ? role : 'NOT_PROVIDED',
+      metadata_keys: Object.keys(metadata).slice(0,12),
+      viewer_metadata_keys: metadata.viewer_metadata && typeof metadata.viewer_metadata === 'object' ? Object.keys(metadata.viewer_metadata).slice(0,12) : [],
+    });
     const rawName = metadata?.thread_metadata?.name?.text || metadata?.name;
     return { socket, id, role, name: typeof rawName === 'string' ? rawName.slice(0,200) : null };
   }
@@ -34,7 +56,11 @@ export function createVorkaChannelRouter(
     try {
       const { id, name, role } = await resolve(String(req.params.instanceName));
       return res.json({ id, name, role, adapter: 'vorka-channel-v1', media: false });
-    } catch { return res.status(422).json({ error: 'Não foi possível confirmar o canal e a permissão de administrador. Nenhuma mensagem enviada.' }); }
+    } catch (error: any) { return res.status(422).json({
+      error: 'Não foi possível confirmar o canal e a permissão de administrador. Nenhuma mensagem enviada.',
+      code: error?.channelCode || 'WHATSAPP_METADATA_QUERY_FAILED',
+      ...(error?.channelDetails || {}),
+    }); }
   });
   router.post('/sendText/:instanceName', ...guards, async (req, res) => {
     const { number, text } = req.body || {};

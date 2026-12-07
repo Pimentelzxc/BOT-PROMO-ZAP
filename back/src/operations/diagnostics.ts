@@ -39,6 +39,17 @@ export async function checkWhatsApp(config: Config) {
   if (!response.ok) throw new AppError(422, `Provedor retornou HTTP ${response.status}.`);
   if (((await response.json()) as any).instance?.state !== 'open')
     throw new AppError(422, 'A única instância configurada não está conectada.');
+  if (c.channelAdapter === 'vorka-v1') {
+    const checked = await fetch(
+      `${c.evolutionUrl.replace(/\/$/, '')}/vorka/channel/resolve/${encodeURIComponent(c.evolutionInstance)}`,
+      { method: 'POST', headers: { apikey: c.evolutionKey, 'Content-Type': 'application/json' },
+        body: '{}', signal: AbortSignal.timeout(15000), redirect: 'error' },
+    );
+    const channel = await checked.json() as any;
+    if (!checked.ok || channel.id !== c.channelJid || !['OWNER', 'ADMIN'].includes(channel.role))
+      throw new AppError(422, 'O adaptador não confirmou o canal configurado e a permissão de administrador. Nenhuma mensagem enviada.');
+    return 'Instância conectada e canal confirmado pelo WhatsApp com permissão de administrador. Consulta sem envio; texto disponível pelo adaptador.';
+  }
   return 'Instância conectada. Nenhuma mensagem enviada. Revise manualmente o suporte e a permissão do canal nesta release antes de autorizar.';
 }
 export async function probeIntegration(

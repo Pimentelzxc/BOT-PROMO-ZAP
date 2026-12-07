@@ -12,10 +12,12 @@ Conectar o QR Code comprova a conexão da conta. Não configura o canal nem gara
 
 Foi preparado um adaptador opcional em `integrations/evolution-channel/`. Ele recompila a mesma versão 2.3.7, com imagem e fonte fixadas por digest/commit, e acrescenta dois endpoints autenticados:
 
-- `POST /vorka/channel/resolve/:instanceName`: consulta o convite configurado e exige que o WhatsApp confirme o JID do canal e a função OWNER ou ADMIN da conta. Não envia mensagens.
+- `POST /vorka/channel/resolve/:instanceName`: consulta o convite configurado e exige que o WhatsApp confirme o JID do canal e a função OWNER ou ADMIN da conta. Quando o convite traz somente metadados públicos, consulta novamente o mesmo JID com a visão da conta. Não envia mensagens.
 - `POST /vorka/channel/sendText/:instanceName`: revalida esse mesmo canal e a permissão, recusa outro destino e envia somente texto pelo socket Baileys já conectado.
 
 O adaptador não altera o schema do banco da Evolution, não faz login de outra conta e não converte canais em grupos ou telefones. Sua instalação reinicia o container Evolution; se ele for compartilhado com outras instâncias, revise e autorize essa alteração antes. Mantenha backup do banco e a imagem anterior para reversão. Backups locais ficam em `.vorka-state/`, fora do Git e do contexto Docker.
+
+O Diagnóstico verifica também esse endpoint, o JID exato e a função da conta. Conexão aberta sozinha não aprova o adaptador. Erros da consulta retornam códigos seguros, sem expor chaves ou respostas privadas do WhatsApp.
 
 Construa a imagem na raiz do Vorka:
 

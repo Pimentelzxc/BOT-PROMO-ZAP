@@ -1,6 +1,8 @@
 # Vorka e Evolution no Docker local
 
-A integração reutiliza a Evolution que já estava instalada no Docker, com seus PostgreSQL, Redis e volumes. O Vorka usa uma instância exclusiva, `vorka-promo`. A instância anterior `ADEGA AUTOMATICA` e os volumes existentes foram preservados. Não foi feita atualização da imagem da Evolution nem migração do banco dela.
+A integração reutiliza a Evolution que já estava instalada no Docker, com seus PostgreSQL, Redis e volumes. O Vorka usa a instância exclusiva `vorka-promo`. Na configuração inicial, a instância anterior ADEGA AUTOMATICA foi preservada; quando sua exclusão foi solicitada posteriormente, ela já estava ausente tanto na API quanto no banco. A consulta atual contém apenas `vorka-promo`.
+
+Para habilitar publicação por clique, foi aplicado o adaptador de canal sobre a mesma versão 2.3.7, com fonte e imagem fixadas, sem migração do banco Evolution. O banco e sua configuração foram copiados para backup privado antes da ativação. O WhatsApp confirmou o destino VORKA PROMO e a função OWNER da conta. Consulte [PUBLICAR_NO_CANAL.md](PUBLICAR_NO_CANAL.md).
 
 ## Endereços desta instalação
 
@@ -97,3 +99,17 @@ Prefira esse comando a remover a rede manualmente: a Evolution permanece conecta
 Para coletores com navegador, configure `INSTALL_CHROMIUM=true` e reconstrua a imagem. A coleta com Axios não depende dessa instalação. Workers continuam no processo da API e dependem das opções e permissões descritas em [RADAR.md](RADAR.md) e [AUTOMACAO.md](AUTOMACAO.md).
 
 Referências: [Compose oficial da Evolution](https://github.com/evolution-foundation/evolution-api/blob/main/docker-compose.yaml), [rotas de instância](https://github.com/evolution-foundation/evolution-api/blob/2.3.8/src/api/routes/instance.router.ts) e [suporte e limitações de canais](https://github.com/evolution-foundation/evolution-api/pull/2296). A configuração oficial foi consultada para confirmar os contratos; a instalação existente foi preservada.
+
+## Recriar a Evolution com o adaptador
+
+O container atual usa `vorka-evolution-channel:2.3.7-v1`. Reiniciar esse container preserva o adaptador. Para recriá-lo, use também o override do Vorka; executar somente o Compose original pode voltar à imagem sem suporte ao canal.
+
+Nesta instalação, a partir da pasta Vorka:
+
+```powershell
+$taskVorkaEnv = Join-Path (Get-Location).Path '.env'
+docker compose --project-directory C:\Users\Pimentel\evolution-api --env-file "$taskVorkaEnv" -p evolution-api -f C:\Users\Pimentel\evolution-api\docker-compose.yaml -f integrations/evolution-channel/docker-compose.override.yml up -d --no-deps api
+node scripts/docker-local.mjs up
+```
+
+O segundo comando reconecta o alias privado `vorka-evolution` caso a recriação tenha removido a conexão adicional de rede. Nenhum desses comandos envia ofertas. O envio por clique e o modo automático possuem autorizações separadas.

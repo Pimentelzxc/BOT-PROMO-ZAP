@@ -6,6 +6,7 @@ import type { Config } from '../src/config.js';
 import request from 'supertest';
 import express from 'express';
 import { createVorkaChannelRouter } from '../../integrations/evolution-channel/router.js';
+import { checkWhatsApp } from '../src/operations/diagnostics.js';
 
 const owner='11111111-1111-4111-8111-111111111111';
 const queueId='22222222-2222-4222-8222-222222222222';
@@ -91,4 +92,38 @@ test('adaptador confirma administrador e nunca troca newsletter por grupo ou tel
   await request(app).post('/sendText/vorka-promo').set('apikey','fixture-auth').send({number:channel,text:'fixture'}).expect(201);
   assert.equal(sends,1);
   await request(app).post('/resolve/outra-instancia').set('apikey','fixture-auth').send({}).expect(422);
+});
+
+test('adaptador consulta a visão da conta quando o convite não informa a função',async()=>{
+  const calls:string[]=[];let differentId=false;
+  const socket={
+    async newsletterMetadata(type:'invite'|'jid'){
+      calls.push(type);
+      return {id:type==='jid'&&differentId?'120363000000002@newsletter':channel,viewer_metadata:type==='invite'?{mute:'OFF'}:{role:'OWNER'}};
+    },
+    async sendMessage(){throw new Error('Lookup must not send messages');},
+  };
+  const app=express();app.use(express.json());
+  app.use(createVorkaChannelRouter([],()=>socket,{instance:'vorka-promo',invite:'FixtureInviteToken1234'}));
+  const response=await request(app).post('/resolve/vorka-promo').send({}).expect(200);
+  assert.equal(response.body.id,channel);assert.deepEqual(calls,['invite','jid']);
+  differentId=true;
+  const rejected=await request(app).post('/resolve/vorka-promo').send({}).expect(422);
+  assert.equal(rejected.body.code,'CHANNEL_ID_CHANGED');
+});
+
+test('diagnóstico do adaptador exige o JID esperado e administração, além de conexão aberta',async(t)=>{
+  let checkedChannel=channel;let role='OWNER';const calls:string[]=[];
+  t.mock.method(globalThis,'fetch',async(input:unknown)=>{
+    const url=String(input);calls.push(url);
+    if(url.includes('/instance/connectionState/'))return json({instance:{state:'open'}});
+    if(url.includes('/vorka/channel/resolve/'))return json({id:checkedChannel,role});
+    throw new Error('Diagnostics must not send messages');
+  });
+  assert.match(await checkWhatsApp(config),/canal confirmado/);
+  checkedChannel='120363000000002@newsletter';
+  await assert.rejects(checkWhatsApp(config),/não confirmou/);
+  checkedChannel=channel;role='SUBSCRIBER';
+  await assert.rejects(checkWhatsApp(config),/não confirmou/);
+  assert.ok(!calls.some(url=>url.includes('sendText')));
 });
