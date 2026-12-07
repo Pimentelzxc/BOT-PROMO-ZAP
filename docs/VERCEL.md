@@ -6,11 +6,13 @@ Nesta configuração, a Vercel serve o **front estático**. O **back, os workers
 
 ## 1. Preparar o endereço do backend
 
-O navegador do administrador precisa alcançar o backend em uma **origem HTTPS pública**, por exemplo `https://api.seudominio.com`. Essa URL precisa chegar ao nginx do Vorka (`http://localhost:8082` nesta instalação), que encaminha `/api/*` e `/r/*` para a API na rede Docker. Use um proxy HTTPS em um servidor ou um túnel HTTPS estável configurado para esse serviço.
+O navegador do administrador precisa alcançar o backend em uma **origem HTTPS pública**, por exemplo `https://api.seudominio.com`. Ela deve encaminhar `/api/*` e `/r/*` para a API. Um proxy HTTPS no computador pode acessar o nginx do Vorka (`http://localhost:8082` nesta instalação); um túnel dentro da rede Docker pode acessar diretamente `http://api:3001`. Use um endereço estável para uso contínuo.
 
 Não use `localhost`, IP privado, `http://vorka-evolution:8080` ou a URL do Manager como endereço de produção do front. O backend acessa a Evolution pela rede Docker; o navegador não acessa a Evolution diretamente. O computador e o Docker precisam permanecer ligados para que a API e as automações funcionem.
 
 Criar DNS, certificados ou um túnel depende do domínio/provedor escolhido e não foi feito automaticamente. Esta preparação não tornou o computador acessível pela internet.
+
+Se o backend ainda estiver apenas no Docker local, há uma configuração opcional de [túnel HTTPS temporário para testes](TUNEL_HTTPS.md). Ela só abre a conexão pública quando iniciada explicitamente.
 
 ## 2. Importar na Vercel
 

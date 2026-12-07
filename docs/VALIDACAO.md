@@ -64,3 +64,11 @@ Foram executados novamente `npm run check` (TypeScript, 40 testes e build dos do
 Também foi confirmada a recusa de build Vercel sem URL da API, com localhost, caminho `/api` ou credenciais na URL. O teste HTTP verifica CORS para origens local/Vercel e a ausência da permissão para origens desconhecidas.
 
 As duas imagens Docker foram reconstruídas com `back/` e `front/` e os containers ficaram saudáveis. O arquivo privado da raiz e os volumes foram preservados. Para disponibilizar o painel na internet, ainda é necessário configurar um endereço HTTPS público do backend e a origem real do front, conforme [VERCEL.md](VERCEL.md).
+
+## Túnel HTTPS de teste — 7 de dezembro de 2026
+
+Com autorização do administrador, foi iniciado um Quick Tunnel opcional apontando diretamente para a API Docker, com cloudflared 2026.12.0 fixado por digest. A configuração Compose passou na validação, e API/web continuaram saudáveis. Nenhuma porta do Manager da Evolution foi encaminhada pelo túnel.
+
+O endereço público respondeu HTTP 200 em `/api/health` e `/api/config`; a configuração pública informou Supabase configurado sem conter os valores das credenciais privadas. As rotas administrativas consultadas sem sessão responderam HTTP 401. O preflight CORS respondeu HTTP 204, permitiu a origem exata da Vercel fornecida pelo administrador e não concedeu acesso a uma origem desconhecida.
+
+O front foi compilado com `VERCEL=1` e a origem HTTPS efetivamente gerada, sem reproduzir a falha de variável ausente. O endereço e as origens autorizadas ficam no `.env` privado; não são gravados como configuração permanente no repositório. Esta verificação ainda depende do cadastro da variável na Vercel e do redeploy do painel. O procedimento e as limitações do endereço temporário estão em [TUNEL_HTTPS.md](TUNEL_HTTPS.md).
