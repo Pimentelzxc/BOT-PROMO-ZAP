@@ -8,6 +8,7 @@ import { randomBytes } from 'node:crypto';
 import { type Config, configured } from './config.js';
 import {
   AppError,
+  activeMarketplaces,
   canonicalUrl,
   defaultTemplate,
   offerSchema,
@@ -160,6 +161,7 @@ export function createApp(c: Config) {
     '/api/offers',
     route(async (req, res) => {
       const payload = offerSchema.parse(req.body);
+      z.enum(activeMarketplaces).parse(payload.marketplace_slug);
       const id = check(
         await req.db.rpc('save_offer', {
           p_payload: { ...payload, canonical_url: canonicalUrl(payload.original_url) },
@@ -390,30 +392,21 @@ export function createApp(c: Config) {
           .select('marketplace_slug,identifier,encrypted_credentials,updated_at'),
       );
       res.json(
-        (records || []).map((v) => ({
-          marketplace_slug: v.marketplace_slug,
-          identifier: v.identifier,
-          has_credentials: Boolean(v.encrypted_credentials),
-          updated_at: v.updated_at,
-        })),
+        (records || [])
+          .filter((v) => (activeMarketplaces as readonly string[]).includes(v.marketplace_slug))
+          .map((v) => ({
+            marketplace_slug: v.marketplace_slug,
+            identifier: v.identifier,
+            has_credentials: Boolean(v.encrypted_credentials),
+            updated_at: v.updated_at,
+          })),
       );
     }),
   );
   app.put(
     '/api/affiliates/:slug',
     route(async (req, res) => {
-      const slug = z
-        .enum([
-          'mercado-livre',
-          'shopee',
-          'amazon',
-          'aliexpress',
-          'magalu',
-          'kabum',
-          'pichau',
-          'terabyte',
-        ])
-        .parse(req.params.slug);
+      const slug = z.enum(activeMarketplaces).parse(req.params.slug);
       const input = z
         .object({
           identifier: z.string().trim().max(200),

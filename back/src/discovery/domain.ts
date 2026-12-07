@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { categories, safeUrl } from '../domain.js';
+import { activeMarketplaces, categories, safeUrl } from '../domain.js';
+
+export const activeStoreSlugs = activeMarketplaces;
 
 export const storeSlugs = [
   'mercado-livre',

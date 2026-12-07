@@ -199,9 +199,7 @@ export function StoresPage(props: PageProps) {
                 <option value="official_api" disabled={!form.capabilities.official_api}>
                   API oficial
                 </option>
-                <option value="scraping" disabled={!form.capabilities.scraping}>
-                  Web Scraping autorizado
-                </option>
+                {form.capabilities.scraping && <option value="scraping">Web Scraping autorizado</option>}
                 <option value="feed">Feed de produtos autorizado</option>
                 <option value="manual">Cadastro manual</option>
               </select>
@@ -367,7 +365,7 @@ export function StoresPage(props: PageProps) {
                         form.page_urls.map((value) => value.trim()).filter(Boolean),
                       )
                     }
-                    placeholder="https://www.pichau.com.br/pagina-autorizada"
+                    placeholder="https://loja.exemplo.com/pagina-autorizada"
                   />
                   <small>
                     Não são geradas URLs de busca que burlem o robots.txt. Palavras-chave filtram os

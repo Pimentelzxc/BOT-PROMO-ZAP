@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Copy, LoaderCircle, MessageCircle, Save, ShieldCheck, WandSparkles } from 'lucide-react';
 import {
+  activeStores,
   api,
   categories,
   defaultTemplate,
@@ -205,7 +206,10 @@ export function NewOffer(props: PageProps & { edit: Offer | null }) {
                   value={form.marketplace_slug}
                   onChange={(e) => field('marketplace_slug', e.target.value)}
                 >
-                  {Object.entries(stores).map(([id, name]) => (
+                  {!activeStores[form.marketplace_slug] && stores[form.marketplace_slug] && (
+                    <option value={form.marketplace_slug}>{stores[form.marketplace_slug]} · histórico</option>
+                  )}
+                  {Object.entries(activeStores).map(([id, name]) => (
                     <option key={id} value={id}>
                       {name}
                     </option>

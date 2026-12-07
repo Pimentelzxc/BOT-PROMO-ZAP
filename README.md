@@ -2,7 +2,9 @@
 
 Central de ofertas e marketing de afiliados com React, Vite, TypeScript, Tailwind, Lucide, Express e Supabase. Identidade escura em roxo, com a logo fornecida, navegação responsiva e PWA.
 
-**Arquitetura atual: dois modos independentes de coleta e publicação.** O cadastro manual e os fluxos do MVP foram preservados. A atualização adiciona “Explorar Ofertas”, configuração individual de lojas, histórico, classificação, coleta autorizada e um worker opcional. Consulte [o guia de automação](docs/AUTOMACAO.md) para ativação e limites reais de cada integração.
+**Lojas disponíveis: Mercado Livre, Shopee, Amazon, Magalu e AliExpress.** Magalu mantém o programa [Influenciador Magalu](https://www.magazinevoce.com.br/); neste app, Magalu e AliExpress usam links manuais ou feeds autorizados, sem API de coleta integrada. Pichau, KaBuM! e Terabyte foram retiradas das opções e das novas coletas. Seus registros históricos permanecem disponíveis.
+
+**Arquitetura atual: coleta e publicação independentes.** O cadastro manual e os fluxos do MVP foram preservados. “Explorar Ofertas”, configuração individual de lojas, histórico, classificação e worker opcional permanecem disponíveis. Consulte [o guia de automação](docs/AUTOMACAO.md) para ativação e limites reais de cada integração.
 
 ## O que está disponível
 
@@ -20,7 +22,7 @@ Central de ofertas e marketing de afiliados com React, Vite, TypeScript, Tailwin
 - Dashboard com contagens reais, gráfico de sete dias no fuso de São Paulo, produtos e atividades recentes.
 - Cadastro, edição, exclusão e busca paginada de ofertas; prevenção de duplicidade e validação de valores.
 - Importação de **anúncios específicos do Mercado Livre**, pela API oficial e com token autorizado. Catálogos, links curtos, acessos recusados ou dados indisponíveis exigem preenchimento manual.
-- Links de afiliado manuais para Mercado Livre, Shopee, Amazon, AliExpress, Magalu e KaBuM!. Nenhuma URL é transformada em link de afiliado adicionando parâmetros arbitrários.
+- Links de afiliado manuais para Mercado Livre, Shopee, Amazon, AliExpress e Magalu. Nenhuma URL é transformada em link de afiliado adicionando parâmetros arbitrários.
 - Templates editáveis, modelo padrão, prévia do rascunho, omissão de campos opcionais e aviso obrigatório de comissão.
 - Fila com aprovação, cancelamento, edição, reagendamento, liberação para agora e preparação da publicação manual.
 - Mensagem com link rastreável, cópia do conteúdo e abertura da imagem para salvar. Registro da publicação somente após confirmação explícita do administrador.
@@ -129,7 +131,7 @@ A importação de anúncio do Mercado Livre continua usando `GET https://api.mer
 
 Links de catálogo `/p/MLB...` não são tratados como anúncios. Use o anúncio específico ou cadastro manual. A API pode recusar acesso por permissões, políticas ou token expirado; nenhuma informação ausente é inventada. O MVP não implementa o fluxo OAuth ou renovação de tokens. Não promete avaliação, estoque exato, frete ou cupons quando esses dados não estão disponíveis na resposta oficial.
 
-Amazon usa Creators API e links retornados para o Partner Tag autorizado. Shopee usa a consulta de ofertas da Open API, sem presumir estoque ausente. Mercado Livre não presume um gerador público de links de afiliado. Pichau, KaBuM! e Terabyte usam somente coleta pública autorizada ou importação manual. AliExpress e Magalu mantêm cadastro manual ou feed autorizado.
+Amazon usa Creators API e links retornados para o Partner Tag autorizado. Shopee usa a consulta de ofertas da Open API, sem presumir estoque ausente. Mercado Livre não presume um gerador público de links de afiliado. Pichau, KaBuM! e Terabyte estão desativadas nesta instalação; os adaptadores antigos são mantidos para compatibilidade, sem novas coletas. AliExpress e Magalu mantêm cadastro manual ou feed autorizado.
 
 ## Execução com Docker
 

@@ -168,7 +168,7 @@ export function operationsRouter(config: Config) {
       const input = z
         .object({
           monitor_id: uuid,
-          store: z.enum(['mercado-livre', 'shopee', 'amazon', 'pichau', 'kabum', 'terabyte']),
+          store: z.enum(['mercado-livre', 'shopee', 'amazon']),
         })
         .strict()
         .parse(req.body);

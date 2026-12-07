@@ -4,6 +4,7 @@ import type { Config } from '../config.js';
 import { AppError, canonicalUrl } from '../domain.js';
 import { unseal } from '../crypto.js';
 import {
+  activeStoreSlugs,
   autoBlockReasons,
   candidateSchema,
   promotionalDescription,
@@ -82,6 +83,11 @@ export async function collectStore(
   owner?: string,
   options: { radarMode?: boolean; enqueueRadar?: boolean } = {},
 ) {
+  if (!(activeStoreSlugs as readonly string[]).includes(settings.store_slug))
+    throw new AppError(
+      422,
+      'Esta loja foi retirada das integrações ativas. O histórico permanece disponível.',
+    );
   const run = dbCheck(
     await db.rpc('begin_collection', {
       p_store: settings.store_slug,
@@ -303,6 +309,7 @@ export function startDiscoveryWorker(config: Config) {
               .from('store_settings')
               .select('*')
               .eq('collection_enabled', true)
+              .in('store_slug', [...activeStoreSlugs])
               .lte('next_run_at', new Date().toISOString())
               .order('next_run_at')
               .limit(4),

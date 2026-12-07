@@ -206,7 +206,7 @@ test('V1 pipeline completo revalida, gera prévia e nunca chama envio ou fila re
     false,
   );
 });
-test('V1 pipeline de scraping prepara texto e bloqueia a fila automática sem sucesso fictício', async (t) => {
+test('V1 pipeline de loja retirada interrompe antes da prévia e do envio', async (t) => {
   t.mock.method(globalThis, 'fetch', async () => {
     throw new Error('Scraping em cache não chama publicador');
   });
@@ -219,8 +219,9 @@ test('V1 pipeline de scraping prepara texto e bloqueia a fila automática sem su
   });
   const result = f.writes.at(-1);
   assert.equal(result.status, 'blocked');
-  assert.ok(result.preview);
-  assert.equal(result.steps.find((step: any) => step.key === 'message').status, 'passed');
-  assert.equal(result.steps.find((step: any) => step.key === 'queue').status, 'blocked');
+  assert.equal(result.preview, null);
+  assert.equal(result.steps.find((step: any) => step.key === 'collection').status, 'blocked');
+  assert.equal(result.steps.find((step: any) => step.key === 'message').status, 'skipped');
+  assert.equal(result.steps.find((step: any) => step.key === 'queue').status, 'skipped');
   assert.equal(result.steps.find((step: any) => step.key === 'send').status, 'skipped');
 });

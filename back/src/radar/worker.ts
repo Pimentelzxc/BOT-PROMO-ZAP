@@ -5,7 +5,7 @@ import { AppError, canonicalUrl } from '../domain.js';
 import { dbCheck } from '../db.js';
 import { collectStore, processAutomatic } from '../discovery/service.js';
 import { allowedPublicUrl } from '../discovery/network.js';
-import { storeHosts, type StoreSettings } from '../discovery/domain.js';
+import { activeStoreSlugs, storeHosts, type StoreSettings } from '../discovery/domain.js';
 import { hydrateMonitor, evaluateTrackedOffers } from './evaluate.js';
 import { matchProduct, type Monitor } from './domain.js';
 import { deliverRadarAlerts } from './notifications.js';
@@ -37,6 +37,7 @@ export async function runRadarMonitor(
       await db.rpc('radar_source_windows', { p_monitor: monitor.id, p_owner: monitor.user_id }),
     ) as any[];
     for (const slug of monitor.stores) {
+      if (!(activeStoreSlugs as readonly string[]).includes(slug)) continue;
       const current = dbCheck(
         await db.from('radar_monitors').select('active,version').eq('id', monitor.id).maybeSingle(),
       );

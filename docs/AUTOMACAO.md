@@ -1,5 +1,13 @@
 # Coleta e publicação em dois modos
 
+## Escopo atual das lojas — 7 de dezembro de 2026
+
+Somente Mercado Livre, Shopee, Amazon, Magalu e AliExpress aparecem nas configurações e nos novos cadastros. Magalu participa do [Influenciador Magalu](https://www.magazinevoce.com.br/). Magalu e AliExpress usam links manuais ou feed JSON autorizado; não há API de coleta integrada para essas duas lojas. O Radar permite novas buscas em Mercado Livre, Shopee e Amazon, conforme credenciais e autorização.
+
+Pichau, KaBuM! e Terabyte foram retiradas das opções e bloqueadas para novas coletas, inclusive por workers com configurações antigas. Configurações locais existentes dessas lojas ficam desativadas; monitores existentes passam a consultar somente as lojas mantidas. Ofertas, histórico de preços, publicações e registros antigos não são apagados. Não é necessário SQL adicional para esta mudança.
+
+As seções sobre scraping abaixo documentam os adaptadores legados, preservados no código para compatibilidade; não habilitam essas lojas no catálogo atual.
+
 A [V1.0](V1.md) acrescenta modo de teste, diagnóstico e controle central. O envio real permanece bloqueado até a validação e autorização explícita do único administrador, mesmo com todas as variáveis do provedor configuradas.
 
 O [VORKA RADAR](RADAR.md) reutiliza estes coletores e adiciona monitores, comparação, histórico por pagamento, classificação e alertas. Aplique também a migration 003, sem reaplicar as anteriores. Consulte o guia do Radar para seus novos campos e limites de integração.

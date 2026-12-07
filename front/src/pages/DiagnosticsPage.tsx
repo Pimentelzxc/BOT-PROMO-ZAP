@@ -15,7 +15,7 @@ import type { PageProps } from '../App';
 import { api, dateTime, stores } from '../lib';
 import { Badge, Empty, Loading, Modal } from '../components';
 import { Heading, ErrorNotice } from './page-ui';
-import type { RadarMonitor } from '../radar';
+import { radarStores, type RadarMonitor } from '../radar';
 const names: Record<string, string> = {
   ready: 'Verificado',
   blocked: 'Bloqueado',
@@ -36,9 +36,6 @@ const services = [
   'mercado-livre',
   'shopee',
   'amazon',
-  'pichau',
-  'kabum',
-  'terabyte',
 ];
 export function DiagnosticsPage(props: PageProps) {
   const [data, setData] = useState<any>(null);
@@ -277,9 +274,6 @@ export function DiagnosticsPage(props: PageProps) {
                   Verificar {service.name}
                 </button>
               )}
-              {['pichau', 'kabum', 'terabyte'].includes(service.key) && (
-                <small>Coleta somente se autorizada · divulgação manual</small>
-              )}
               {service.key === 'telegram' && (
                 <small>Opcional · getMe não comprova entrega ao chat</small>
               )}
@@ -306,7 +300,8 @@ export function DiagnosticsPage(props: PageProps) {
               onChange={(e) => {
                 setMonitor(e.target.value);
                 const row = monitors.find((item) => item.id === e.target.value);
-                if (row?.stores[0]) setStore(row.stores[0]);
+                const first = row?.stores.find((slug) => radarStores.includes(slug));
+                if (first) setStore(first);
               }}
             >
               <option value="">Selecione um monitor ativo</option>
@@ -322,16 +317,7 @@ export function DiagnosticsPage(props: PageProps) {
           <label>
             Loja do teste
             <select value={store} onChange={(e) => setStore(e.target.value)}>
-              {(
-                activeMonitor?.stores || [
-                  'amazon',
-                  'mercado-livre',
-                  'shopee',
-                  'pichau',
-                  'kabum',
-                  'terabyte',
-                ]
-              ).map((slug) => (
+              {(activeMonitor?.stores || radarStores).filter((slug) => radarStores.includes(slug)).map((slug) => (
                 <option key={slug} value={slug}>
                   {stores[slug]}
                 </option>

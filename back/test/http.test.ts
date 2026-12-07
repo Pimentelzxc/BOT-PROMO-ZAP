@@ -4,6 +4,8 @@ import request from 'supertest';
 import { createApp } from '../src/app.js';
 import type { Config } from '../src/config.js';
 import { seal } from '../src/crypto.js';
+import { collectStore } from '../src/discovery/service.js';
+import { defaultStoreSettings, type StoreSettings } from '../src/discovery/domain.js';
 const blank: Config = {
   port: 3001,
   origin: 'http://localhost:5173',
@@ -241,13 +243,13 @@ test('importação da central não aceita origem automática fornecida pelo clie
     throw new Error('Endpoint de teste inesperado.');
   });
   const payload = {
-    store_slug: 'pichau',
+    store_slug: 'magalu',
     items: [
       {
         title: 'Produto exclusivo de teste',
-        original_url: 'https://www.pichau.com.br/produto-teste',
+        original_url: 'https://www.magazineluiza.com.br/produto-teste',
         current_price: 99.9,
-        affiliate_url: 'https://www.pichau.com.br/afiliado-teste',
+        affiliate_url: 'https://www.magazinevoce.com.br/afiliado-teste',
         affiliate_verified: true,
       },
     ],
@@ -280,6 +282,7 @@ test('a lista de lojas não devolve credenciais criptografadas ou tokens de conc
           encrypted_credentials: 'CIPHERTEXT_EXCLUSIVO_DE_TESTE',
           run_token: 'TOKEN_DE_CONCESSAO_TESTE',
         },
+        { user_id: userId, store_slug: 'pichau', collection_enabled: true },
       ]);
     throw new Error('Endpoint de teste inesperado.');
   });
@@ -288,7 +291,22 @@ test('a lista de lojas não devolve credenciais criptografadas ou tokens de conc
     .set('Authorization', 'Bearer sessao-de-teste')
     .expect(200);
   const serialized = JSON.stringify(result.body);
+  assert.deepEqual(result.body.map((row: any) => row.store_slug), [
+    'mercado-livre', 'shopee', 'amazon', 'magalu', 'aliexpress',
+  ]);
+  assert.equal(result.body.every((row: any) => row.capabilities.scraping === false), true);
   assert.ok(!serialized.includes('CIPHERTEXT_EXCLUSIVO_DE_TESTE'));
   assert.ok(!serialized.includes('TOKEN_DE_CONCESSAO_TESTE'));
   assert.equal(result.body.find((row: any) => row.store_slug === 'amazon').has_credentials, true);
+});
+
+test('lojas retiradas não iniciam coleta mesmo com configuração antiga habilitada', async () => {
+  const db = { rpc: () => { throw new Error('Nenhuma execução deve ser criada.'); } };
+  for (const store_slug of ['pichau', 'kabum', 'terabyte'] as const) {
+    const settings = {
+      ...defaultStoreSettings, user_id: userId, store_slug,
+      mode: 'scraping', collection_enabled: true, collection_authorized: true,
+    } as StoreSettings;
+    await assert.rejects(collectStore(db as any, settings, blank), /retirada das integrações ativas/);
+  }
 });

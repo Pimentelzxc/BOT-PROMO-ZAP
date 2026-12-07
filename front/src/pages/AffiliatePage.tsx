@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Save, ShieldCheck } from 'lucide-react';
-import { api, stores } from '../lib';
+import { activeStores, api, stores } from '../lib';
 import { Badge } from '../components';
 import type { PageProps } from '../App';
 import { Heading, ErrorNotice } from './page-ui';
@@ -54,7 +54,7 @@ export function AffiliatePage(props: PageProps) {
       />
       <ErrorNotice message={error} />
       <div className="marketplace-grid">
-        {Object.entries(stores).map(([slug, name]) => (
+        {Object.entries(activeStores).map(([slug, name]) => (
           <button
             className={`marketplace-card ${selected === slug ? 'selected' : ''}`}
             key={slug}
@@ -78,6 +78,15 @@ export function AffiliatePage(props: PageProps) {
         <p className="muted">
           O identificador é usado para organização. Ele não é adicionado automaticamente às URLs.
         </p>
+        {selected === 'magalu' && (
+          <p className="muted">
+            O programa é o Influenciador Magalu. Gere seu link no{' '}
+            <a href="https://www.magazinevoce.com.br/" target="_blank" rel="noopener noreferrer">
+              portal oficial
+            </a>{' '}
+            e informe o link de afiliado ao cadastrar a oferta.
+          </p>
+        )}
         <label>
           Identificador da conta
           <input

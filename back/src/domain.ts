@@ -19,6 +19,8 @@ export const categories = [
   'Casa e utilidades',
   'Ofertas variadas',
 ] as const;
+export const activeMarketplaces = ['mercado-livre', 'shopee', 'amazon', 'magalu', 'aliexpress'] as const;
+// Manter os identificadores antigos permite consultar e editar o histórico existente.
 export const marketplaces = [
   'pichau',
   'terabyte',

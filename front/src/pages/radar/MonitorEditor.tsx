@@ -8,7 +8,11 @@ import { ErrorNotice } from '../page-ui';
 export function MonitorEditor(
   props: PageProps & { monitor: RadarMonitor | null; onClose: () => void },
 ) {
-  const [form, setForm] = useState(() => ({ ...defaultMonitor, ...props.monitor }));
+  const [form, setForm] = useState(() => ({
+    ...defaultMonitor,
+    ...props.monitor,
+    stores: (props.monitor?.stores || defaultMonitor.stores).filter((store) => radarStores.includes(store)),
+  }));
   const [words, setWords] = useState((props.monitor?.keywords || []).join('\n'));
   const [specs, setSpecs] = useState((props.monitor?.required_specs || []).join('\n'));
   const [negatives, setNegatives] = useState((props.monitor?.negative_keywords || []).join('\n'));

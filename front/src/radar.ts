@@ -1,6 +1,6 @@
 import type { DiscoveredOffer } from './discovery';
 import { money, stores } from './lib';
-export const radarStores = ['mercado-livre', 'shopee', 'amazon', 'pichau', 'kabum', 'terabyte'];
+export const radarStores = ['mercado-livre', 'shopee', 'amazon'];
 export const intervalLabels: Record<number, string> = {
   15: '15 minutos',
   30: '30 minutos',

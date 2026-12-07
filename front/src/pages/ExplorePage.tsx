@@ -21,7 +21,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type { PageProps } from '../App';
-import { api, categories, dateTime, money, stores } from '../lib';
+import { activeStores, api, categories, dateTime, money, stores } from '../lib';
 import { Badge, Empty, Loading, Modal, Pagination } from '../components';
 import {
   sourceLabels,
@@ -206,7 +206,7 @@ export function ExplorePage(props: PageProps) {
             onChange={(e) => filter('store', e.target.value)}
           >
             <option value="">Todas as lojas</option>
-            {Object.entries(stores).map(([key, name]) => (
+            {Object.entries(activeStores).map(([key, name]) => (
               <option key={key} value={key}>
                 {name}
               </option>
@@ -833,7 +833,7 @@ function DiscoveryHistory({ offer, onClose }: { offer: DiscoveredOffer; onClose:
 
 function ManualDiscovery(props: PageProps & { onClose: () => void }) {
   const [form, setForm] = useState({
-    store_slug: 'pichau',
+    store_slug: 'mercado-livre',
     title: '',
     original_url: '',
     image_url: '',
@@ -914,7 +914,7 @@ function ManualDiscovery(props: PageProps & { onClose: () => void }) {
         <label>
           Loja
           <select value={form.store_slug} onChange={(e) => field('store_slug', e.target.value)}>
-            {Object.entries(stores).map(([key, name]) => (
+            {Object.entries(activeStores).map(([key, name]) => (
               <option key={key} value={key}>
                 {name}
               </option>
@@ -937,7 +937,7 @@ function ManualDiscovery(props: PageProps & { onClose: () => void }) {
               value={json}
               onChange={(e) => setJson(e.target.value)}
               placeholder={
-                '[{"title":"Produto","original_url":"https://www.pichau.com.br/...","current_price":199.9}]'
+                '[{"title":"Produto","original_url":"https://www.mercadolivre.com.br/...","current_price":199.9}]'
               }
               required
             />

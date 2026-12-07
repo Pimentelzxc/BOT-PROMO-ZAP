@@ -16,18 +16,22 @@ test('central sem configuração não inventa produtos e mantém filtros respons
   );
   await page.screenshot({ path: `artifacts/explorar-${info.project.name}.png`, fullPage: true });
 });
-test('configuração de scraping bloqueia publicação automática', async ({ page }, info) => {
+test('catálogo mostra cinco lojas e mantém feed da Magalu com publicação manual', async ({ page }, info) => {
   await page.goto('/#stores');
   await expect(page.getByRole('heading', { name: 'Lojas e automação.' })).toBeVisible();
   await page
     .locator('.store-selector')
-    .getByRole('button', { name: /Pichau/ })
+    .getByRole('button', { name: /Magalu/ })
     .click();
-  await page.getByLabel('Modalidade de integração').selectOption('scraping');
+  await expect(page.locator('.store-selector button')).toHaveCount(5);
+  for (const name of ['Pichau', 'KaBuM!', 'Terabyte'])
+    await expect(page.locator('.store-selector').getByRole('button', { name: new RegExp(name) })).toHaveCount(0);
+  await expect(page.getByLabel('Modalidade de integração').locator('option[value="scraping"]')).toHaveCount(0);
+  await page.getByLabel('Modalidade de integração').selectOption('feed');
   await page.getByLabel('Permitir coleta', { exact: false }).check();
   await expect(page.getByLabel('Permitir publicação automática', { exact: false })).toBeDisabled();
   await expect(
-    page.getByText('Bloqueada por regra: esta origem exige revisão manual.'),
+    page.getByText('Este adaptador ainda não comprova todos os dados exigidos para envio.'),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Salvar configurações' })).toBeDisabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
@@ -175,10 +179,10 @@ test('cards permitem revisão manual, filtros e favoritos com fixture identifica
     )
     .toBe(true);
   await page.getByRole('button', { name: 'Filtros', exact: true }).click();
-  await page.getByLabel('Loja', { exact: true }).selectOption('pichau');
+  await page.getByLabel('Loja', { exact: true }).selectOption('amazon');
   await page.getByLabel('Desconto mínimo observado (%)').fill('15');
   await page.getByRole('button', { name: 'Buscar', exact: true }).click();
-  await expect.poll(() => lastQuery).toContain('store=pichau');
+  await expect.poll(() => lastQuery).toContain('store=amazon');
   expect(lastQuery).toContain('min_discount=15');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,

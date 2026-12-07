@@ -5,7 +5,7 @@ import type { Config } from '../config.js';
 import { AppError } from '../domain.js';
 import { dbCheck } from '../db.js';
 import { allowedPublicUrl } from '../discovery/network.js';
-import { storeHosts } from '../discovery/domain.js';
+import { activeStoreSlugs, storeHosts } from '../discovery/domain.js';
 import { defaultRadarSettings, monitorSchema, radarSettingsSchema, radarStores } from './domain.js';
 import { hydrateMonitor, radarMessageFor } from './evaluate.js';
 import { runRadarMonitor } from './worker.js';
@@ -57,6 +57,8 @@ export function radarRouter(config: Config) {
   const save = (editing: boolean) =>
     route(async (req, res) => {
       const input = monitorSchema.parse(req.body);
+      if (input.stores.some((store) => !(activeStoreSlugs as readonly string[]).includes(store)))
+        throw new AppError(422, 'Selecione somente lojas disponíveis nas integrações ativas.');
       if (input.direct_url)
         allowedPublicUrl(
           input.direct_url,

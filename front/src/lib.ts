@@ -59,6 +59,8 @@ export const stores: Record<string, string> = {
   pichau: 'Pichau',
   terabyte: 'Terabyte',
 };
+export const activeStoreSlugs = ['mercado-livre', 'shopee', 'amazon', 'magalu', 'aliexpress'] as const;
+export const activeStores = Object.fromEntries(activeStoreSlugs.map((slug) => [slug, stores[slug]]));
 export const statusNames: Record<string, string> = {
   pending: 'Pendente',
   awaiting_approval: 'Aguardando aprovação',

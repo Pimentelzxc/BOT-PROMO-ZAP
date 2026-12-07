@@ -1,4 +1,4 @@
-import { api, apiUrl, auth, money, stores } from './lib';
+import { activeStoreSlugs, api, apiUrl, auth, money, stores } from './lib';
 export const sourceLabels: Record<string, string> = {
   official_api: 'API oficial',
   scraping: 'Scraping · manual',
@@ -88,28 +88,20 @@ export interface StoreConfig extends Omit<typeof defaultStoreForm, 'mode' | 'eng
   limitations: string;
 }
 export function publicStoreDefaults(): StoreConfig[] {
-  return [
-    'mercado-livre',
-    'shopee',
-    'amazon',
-    'pichau',
-    'kabum',
-    'terabyte',
-    'aliexpress',
-    'magalu',
-  ].map((slug) => ({
+  return activeStoreSlugs.map((slug) => ({
     ...defaultStoreForm,
     store_slug: slug,
     name: stores[slug],
     has_credentials: false,
     capabilities: {
       official_api: ['mercado-livre', 'shopee', 'amazon'].includes(slug),
-      scraping: ['pichau', 'kabum', 'terabyte'].includes(slug),
+      scraping: false,
       automatic_complete: slug === 'amazon',
       image_download: slug !== 'amazon',
     },
-    limitations:
-      'Ative somente fontes autorizadas. As permissões de coleta e publicação são independentes.',
+    limitations: slug === 'magalu'
+      ? 'Influenciador Magalu: use links oficiais cadastrados manualmente ou feed autorizado. Sem API de coleta integrada.'
+      : 'Ative somente fontes autorizadas. As permissões de coleta e publicação são independentes.',
   }));
 }
 export function draftDiscovery(offer: DiscoveredOffer, introduction?: string) {

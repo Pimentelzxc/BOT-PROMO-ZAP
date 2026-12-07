@@ -14,9 +14,6 @@ export const diagnosticServices = [
   'mercado-livre',
   'shopee',
   'amazon',
-  'pichau',
-  'kabum',
-  'terabyte',
 ] as const;
 export async function storeContexts(db: SupabaseClient, owner: string) {
   return dbCheck(await db.rpc('v1_store_contexts', { p_owner: owner })) as {

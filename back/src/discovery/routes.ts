@@ -5,6 +5,7 @@ import type { Config } from '../config.js';
 import { AppError, canonicalUrl, categories, safeUrl } from '../domain.js';
 import { seal } from '../crypto.js';
 import {
+  activeStoreSlugs,
   autoBlockReasons,
   candidateSchema,
   defaultStoreSettings,
@@ -70,7 +71,7 @@ export function discoveryRouter(config: Config) {
     route(async (req, res) => {
       const rows = dbCheck(await req.db.from('store_settings').select('*')) || [];
       res.json(
-        storeSlugs.map((slug) => ({
+        activeStoreSlugs.map((slug) => ({
           ...defaultStoreSettings,
           store_slug: slug,
           user_id: req.userId,
@@ -78,7 +79,7 @@ export function discoveryRouter(config: Config) {
           ...publicSettings(rows.find((row) => row.store_slug === slug) || {}),
           capabilities: {
             official_api: ['mercado-livre', 'shopee', 'amazon'].includes(slug),
-            scraping: ['pichau', 'kabum', 'terabyte'].includes(slug),
+            scraping: false,
             automatic_complete: slug === 'amazon',
             image_download: slug !== 'amazon',
           },
@@ -89,9 +90,9 @@ export function discoveryRouter(config: Config) {
                 ? 'A consulta de ofertas não comprova estoque; envio automático bloqueado até existir validação oficial.'
                 : slug === 'amazon'
                   ? 'Creators API NA 3.1 exige aprovação e Partner Tag válido. Imagens não são oferecidas para download.'
-                  : slug === 'terabyte'
-                    ? 'A coleta será bloqueada sempre que robots.txt ou a proteção de acesso recusarem a consulta.'
-                    : 'Coleta depende da autorização, robots.txt e do conteúdo estruturado disponível.',
+                  : slug === 'magalu'
+                    ? 'Influenciador Magalu: use links oficiais cadastrados manualmente ou feed autorizado. Sem API de coleta integrada.'
+                    : 'AliExpress: use links do programa de afiliados cadastrados manualmente ou feed autorizado. Sem API de coleta integrada.',
         })),
       );
     }),
@@ -99,7 +100,7 @@ export function discoveryRouter(config: Config) {
   router.put(
     '/stores/:slug',
     route(async (req, res) => {
-      const slug = z.enum(storeSlugs).parse(req.params.slug);
+      const slug = z.enum(activeStoreSlugs).parse(req.params.slug);
       const input = z
         .object({
           settings: storeSettingsSchema,
@@ -146,7 +147,7 @@ export function discoveryRouter(config: Config) {
   router.post(
     '/stores/:slug/collect',
     route(async (req, res) => {
-      const slug = z.enum(storeSlugs).parse(req.params.slug);
+      const slug = z.enum(activeStoreSlugs).parse(req.params.slug);
       const settings = dbCheck(
         await req.db.from('store_settings').select('*').eq('store_slug', slug).maybeSingle(),
       ) as StoreSettings;
@@ -233,7 +234,7 @@ export function discoveryRouter(config: Config) {
     route(async (req, res) => {
       const input = z
         .object({
-          store_slug: z.enum(storeSlugs),
+          store_slug: z.enum(activeStoreSlugs),
           items: z.array(candidateSchema).min(1).max(50),
           image_use_authorized: z.boolean().default(false),
         })
