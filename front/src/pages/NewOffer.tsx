@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Copy, LoaderCircle, MessageCircle, Save, ShieldCheck, WandSparkles } from 'lucide-react';
+import { Copy, Link2, LoaderCircle, MessageCircle, Save, ShieldCheck, WandSparkles } from 'lucide-react';
 import {
   activeStores,
   api,
@@ -57,6 +57,7 @@ export function NewOffer(props: PageProps & { edit: Offer | null }) {
   const [verified, setVerified] = useState(false);
   const [busy, setBusy] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [generatingLink, setGeneratingLink] = useState(false);
   const [error, setError] = useState('');
   const [template, setTemplate] = useState(defaultTemplate);
   const [signature, setSignature] = useState('💜 VORKA PROMO');
@@ -111,14 +112,24 @@ export function NewOffer(props: PageProps & { edit: Offer | null }) {
         original_price: result.original_price?.toString() || '',
         current_price: result.current_price.toString(),
         marketplace_slug: result.marketplace_slug,
+        affiliate_url: result.affiliate_url || v.affiliate_url,
       }));
       setVerified(false);
-      props.notify('Informações importadas. Confira o preço e adicione seu link de afiliado.');
+      props.notify(result.affiliate_url ? 'Produto e link de afiliado importados. Confira os dados antes de publicar.' : 'Informações importadas. Confira o preço e adicione seu link de afiliado.');
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setImporting(false);
     }
+  }
+  async function generateAffiliateLink() {
+    setGeneratingLink(true); setError('');
+    try {
+      const result = await api('/mercado-livre/affiliate-link', { method: 'POST', body: JSON.stringify({ url: form.original_url }) });
+      field('affiliate_url', result.affiliate_url);
+      props.notify('Link de afiliado confirmado para sua etiqueta.');
+    } catch (e) { setError((e as Error).message); }
+    finally { setGeneratingLink(false); }
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -180,6 +191,7 @@ export function NewOffer(props: PageProps & { edit: Offer | null }) {
                   type="url"
                   placeholder="https://produto.mercadolivre.com.br/MLB-…"
                   value={form.original_url}
+                  disabled={importing || generatingLink}
                   onChange={(e) => field('original_url', e.target.value)}
                   required
                   maxLength={2048}
@@ -312,8 +324,12 @@ export function NewOffer(props: PageProps & { edit: Offer | null }) {
                 maxLength={2048}
                 required
               />
-              <small>O sistema não transforma links comuns em links de afiliado.</small>
+              <small>Use um link do programa oficial ou gere pelo botão abaixo com sua sessão conectada.</small>
             </label>
+            {form.marketplace_slug === 'mercado-livre' && <button
+              type="button" className="button" onClick={generateAffiliateLink}
+              disabled={!props.authenticated || !form.original_url || generatingLink || importing}
+            >{generatingLink ? <LoaderCircle size={16} className="spin" /> : <Link2 size={16} />}Gerar link com minha sessão</button>}
           </section>
           <section className="panel form-panel">
             <div className="section-title">

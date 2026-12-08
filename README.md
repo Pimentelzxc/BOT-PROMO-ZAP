@@ -4,6 +4,8 @@ Central de ofertas e marketing de afiliados com React, Vite, TypeScript, Tailwin
 
 **Lojas disponíveis: Mercado Livre, Shopee, Amazon, Magalu e AliExpress.** Magalu mantém o programa [Influenciador Magalu](https://www.magazinevoce.com.br/); neste app, Magalu e AliExpress usam links manuais ou feeds autorizados, sem API de coleta integrada. Pichau, KaBuM! e Terabyte foram retiradas das opções e das novas coletas. Seus registros históricos permanecem disponíveis.
 
+**Mercado Livre sem aplicação:** conecte sua própria sessão pelo cURL do gerador de links em **Afiliados → Mercado Livre**. O Vorka gera e valida links no cadastro de ofertas; a sessão fica criptografada no Docker local. Consulte [o passo a passo e os limites](docs/MERCADO_LIVRE_SESSAO.md). Essa conexão não habilita busca nem publicação autônomas.
+
 **Arquitetura atual: coleta e publicação independentes.** O cadastro manual e os fluxos do MVP foram preservados. “Explorar Ofertas”, configuração individual de lojas, histórico, classificação e worker opcional permanecem disponíveis. Consulte [o guia de automação](docs/AUTOMACAO.md) para ativação e limites reais de cada integração.
 
 ## O que está disponível

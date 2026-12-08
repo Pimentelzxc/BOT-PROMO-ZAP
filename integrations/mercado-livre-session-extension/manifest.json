@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Vorka · sessão Mercado Livre",
+  "version": "1.0.0",
+  "description": "Copia sua sessão do Mercado Livre, somente quando você clicar, para conectar ao seu Vorka local.",
+  "permissions": ["cookies", "clipboardWrite"],
+  "host_permissions": ["https://www.mercadolivre.com.br/*"],
+  "action": { "default_popup": "popup.html", "default_title": "Conectar sessão ao Vorka" },
+  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'" }
+}

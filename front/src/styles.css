@@ -2315,3 +2315,19 @@ dialog::backdrop {
     animation-duration: 0.01ms !important;
   }
 }
+.session-secret {
+  -webkit-text-security: disc;
+  font-family: monospace;
+  overflow-wrap: anywhere;
+}
+.ml-session-panel details {
+  color: var(--muted);
+  font-size: 0.94rem;
+  line-height: 1.65;
+}
+.ml-session-panel summary { color: #e6dcf3; cursor: pointer; }
+.ml-session-panel ol { list-style: decimal; padding-left: 1.5rem; margin: 12px 0; }
+.ml-session-panel li + li { margin-top: 8px; }
+.ml-session-panel a { color: #cba4ff; text-decoration: underline; }
+.ml-session-panel a svg { display: inline-block; vertical-align: -2px; }
+.ml-session-panel .button-row { display: flex; flex-wrap: wrap; gap: 8px; }

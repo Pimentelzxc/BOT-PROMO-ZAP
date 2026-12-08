@@ -1,0 +1,5 @@
+body { width: 310px; margin: 0; padding: 22px; color: #eee9f5; background: #15111e; font: 14px/1.5 system-ui, sans-serif; }
+h1 { font-size: 20px; margin-top: 0; }
+button { width: 100%; padding: 12px; background: #b183f0; color: #191124; border: 0; border-radius: 8px; cursor: pointer; font-weight: 700; }
+button:disabled { opacity: .55; cursor: wait; }
+small { display: block; color: #b8abc8; } #status { color: #d4b6ff; }

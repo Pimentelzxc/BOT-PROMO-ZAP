@@ -4,6 +4,7 @@ import { activeStores, api, stores } from '../lib';
 import { Badge } from '../components';
 import type { PageProps } from '../App';
 import { Heading, ErrorNotice } from './page-ui';
+import { MercadoLivreSessionPanel } from './MercadoLivreSessionPanel';
 
 export function AffiliatePage(props: PageProps) {
   const [accounts, setAccounts] = useState<any[]>([]);
@@ -13,6 +14,7 @@ export function AffiliatePage(props: PageProps) {
   const [clear, setClear] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [sessionConfigured, setSessionConfigured] = useState(false);
   useEffect(() => {
     api('/affiliates')
       .then(setAccounts)
@@ -63,18 +65,19 @@ export function AffiliatePage(props: PageProps) {
             <span className={`store-logo store-${slug}`}>{name.slice(0, 1)}</span>
             <strong>{name}</strong>
             <Badge tone={slug === 'mercado-livre' ? 'purple' : 'neutral'}>
-              {slug === 'mercado-livre' ? 'Importação com token' : 'Links manuais'}
+              {slug === 'mercado-livre' ? 'Sessão ou API' : 'Links manuais'}
             </Badge>
             <span>
-              {accounts.find((a) => a.marketplace_slug === slug)
+              {(slug === 'mercado-livre' && sessionConfigured) || accounts.find((a) => a.marketplace_slug === slug)
                 ? 'Conta cadastrada'
                 : 'Não configurado'}
             </span>
           </button>
         ))}
       </div>
+      {selected === 'mercado-livre' && <MercadoLivreSessionPanel {...props} onConfigured={setSessionConfigured} />}
       <form className="panel form-panel affiliate-form" onSubmit={save}>
-        <h2>{stores[selected]}</h2>
+        <h2>{stores[selected]}{selected === 'mercado-livre' ? ' · API opcional' : ''}</h2>
         <p className="muted">
           O identificador é usado para organização. Ele não é adicionado automaticamente às URLs.
         </p>
@@ -134,7 +137,7 @@ export function AffiliatePage(props: PageProps) {
           <ShieldCheck size={18} />
           <span>
             {selected === 'mercado-livre'
-              ? 'A importação usa a API oficial e depende das permissões da sua aplicação. A geração de links de afiliado permanece manual.'
+              ? 'A API opcional importa dados do anúncio e depende das permissões da sua aplicação. Para gerar links sem aplicação, use a conexão por sessão acima.'
               : 'A importação e a geração automática de links deste marketplace estão previstas para uma próxima etapa. Cadastre ofertas manualmente.'}
           </span>
         </div>

@@ -277,6 +277,9 @@ export function DiagnosticsPage(props: PageProps) {
               {service.key === 'telegram' && (
                 <small>Opcional · getMe não comprova entrega ao chat</small>
               )}
+              {service.key === 'mercado-livre' && (
+                <small>A sessão web é validada em Afiliados → Mercado Livre. Este diagnóstico verifica a coleta configurada por API ou feed.</small>
+              )}
             </article>
           ))}
         </div>

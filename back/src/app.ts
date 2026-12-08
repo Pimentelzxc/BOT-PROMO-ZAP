@@ -19,6 +19,8 @@ import {
 } from './domain.js';
 import { seal, unseal } from './crypto.js';
 import { adapters } from './marketplaces.js';
+import { mercadoLivreSession } from './mercado-livre-session.js';
+import { mercadoLivreRouter } from './mercado-livre-routes.js';
 import { discoveryRouter } from './discovery/routes.js';
 import { createPublisher } from './discovery/publisher.js';
 import { radarRouter } from './radar/routes.js';
@@ -61,6 +63,7 @@ export function createApp(c: Config) {
   const app = express();
   const publicationKey = randomBytes(32).toString('hex');
   const manual = manualPublication(c);
+  const mlSession = mercadoLivreSession(c);
   app.disable('x-powered-by');
   if (c.trustProxy) app.set('trust proxy', 1);
   app.use(helmet());
@@ -140,6 +143,7 @@ export function createApp(c: Config) {
   app.use('/api/discovery', discoveryRouter(c));
   app.use('/api/radar', radarRouter(c));
   app.use('/api/operations', operationsRouter(c));
+  app.use('/api/mercado-livre', mercadoLivreRouter(c, mlSession));
   app.get(
     '/api/dashboard',
     route(async (req, res) => res.json(check(await req.db.rpc('dashboard_metrics')))),
@@ -442,6 +446,10 @@ export function createApp(c: Config) {
     '/api/import',
     route(async (req, res) => {
       const { url } = z.object({ url: safeUrl }).strict().parse(req.body);
+      if ((await mlSession.state(req.userId)).configured) {
+        res.json(await mlSession.importProduct(req.userId, url));
+        return;
+      }
       const account = check(
         await req.db
           .from('affiliate_accounts')
