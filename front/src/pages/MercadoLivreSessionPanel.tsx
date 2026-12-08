@@ -97,7 +97,7 @@ export function MercadoLivreSessionPanel(props: PageProps & { onConfigured?: (co
         <input value={tag} onChange={(e) => setTag(e.target.value)} maxLength={100} required={!/^curl\s/.test(cookies.trim())} placeholder="Preenchida automaticamente pelo cURL; obrigatória para cookies" autoComplete="off" />
       </label>
       <label>Sessão ou cURL do Mercado Livre
-        <textarea className="session-secret" value={cookies} onChange={(e) => setCookies(e.target.value)} maxLength={48000} required autoComplete="off" spellCheck={false} rows={5} placeholder={state?.configured ? 'Sessão salva · cole uma nova captura para substituir' : 'Cole o cURL (bash) da requisição createLink ou o JSON da extensão Vorka'} />
+        <textarea className="session-secret" value={cookies} onChange={(e) => setCookies(e.target.value)} maxLength={48000} required autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} rows={5} placeholder={state?.configured ? 'Sessão salva · cole uma nova captura para substituir' : 'Cole o cURL (bash) da requisição createLink ou o JSON da extensão Vorka'} />
         <small>A sessão dá acesso à sua conta. Cole somente aqui, nunca no chat. Ela fica criptografada no servidor local e não é devolvida ao navegador.</small>
       </label>
       <label className="checkbox-label"><input type="checkbox" checked={authorized} onChange={(e) => setAuthorized(e.target.checked)} required /><span>Esta sessão é da minha conta e autorizo o Vorka a gerar meus links de afiliado.</span></label>
