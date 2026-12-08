@@ -77,6 +77,10 @@ test('cURL do vídeo é apenas analisado: extrai etiqueta, sessão e CSRF sem ex
   assert.equal((await service.generate(owner, url)).affiliate_url, answer.short_url);
   assert.equal(calls, 1);
   await assert.rejects(service.save(owner, { cookies: capture, tag: 'wrong_account', authorized: true }), /etiqueta informada é diferente/);
+  const defaultLabelCapture = capture.replace(JSON.stringify({ urls: [url], tag }), JSON.stringify({ urls: [url], tag: null }));
+  assert.equal(parseMercadoLivreCapture(defaultLabelCapture).tag, '');
+  await assert.rejects(service.save(owner, { cookies: defaultLabelCapture, authorized: true }), /não contém uma etiqueta/);
+  assert.equal((await service.save(owner, { cookies: defaultLabelCapture, tag, authorized: true })).tag, tag);
 });
 test('sessão persistida é criptografada, vinculada ao dono e só fica validada após resposta compatível', async (t) => {
   const f = await fixture(t);

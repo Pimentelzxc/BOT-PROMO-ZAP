@@ -252,8 +252,10 @@ export function mercadoLivreSession(config: Config, overrides: Partial<SessionDe
     save: (owner: string, input: unknown) => serial(owner, async () => {
       const value = sessionInputSchema.parse(input);
       const capture = /^curl\s/.test(value.cookies) ? parseMercadoLivreCapture(value.cookies) : null;
+      if (!capture?.tag && !value.tag)
+        throw new AppError(422, 'A captura não contém uma etiqueta. Informe sua etiqueta do programa de afiliados no campo acima antes de salvar.');
       const tag = z.string().trim().min(1).max(100).regex(/^[\p{L}\p{N}_. -]+$/u).parse(capture?.tag || value.tag);
-      if (capture && value.tag && value.tag !== capture.tag)
+      if (capture?.tag && value.tag && value.tag !== capture.tag)
         throw new AppError(422, 'A etiqueta informada é diferente da captura. Limpe o campo ou informe a mesma etiqueta usada ao gerar o link no Mercado Livre.');
       const cookies = parseSessionCookies(capture?.cookies || value.cookies);
       let test_url: string | undefined;

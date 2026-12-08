@@ -62,8 +62,8 @@ export function parseMercadoLivreCapture(source: string) {
     const csrf = headers.get('x-csrf-token');
     if (!cookie || cookie.length > 24000 || (csrf && (csrf.length > 4096 || /[^\x21-\x7E]/.test(csrf)))) throw new Error();
     const product = endpoint === 'create_link' ? payload.urls?.[0] : payload.url;
-    if (typeof payload.tag !== 'string' || (product != null && typeof product !== 'string')) throw new Error();
-    return { cookies: cookie, tag: payload.tag, csrf, endpoint, product: product as string | undefined };
+    if ((payload.tag != null && typeof payload.tag !== 'string') || (product != null && typeof product !== 'string')) throw new Error();
+    return { cookies: cookie, tag: (payload.tag || '') as string, csrf, endpoint, product: product as string | undefined };
   } catch {
     throw new AppError(422, 'Captura inválida. No Mercado Livre, gere um link e copie a requisição createLink como cURL (bash). Cole somente essa requisição; nenhum comando será executado.');
   }
