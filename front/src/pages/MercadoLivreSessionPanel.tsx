@@ -22,6 +22,7 @@ export function MercadoLivreSessionPanel(props: PageProps & { onConfigured?: (co
   const [link, setLink] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const isCapture = /^(?:curl(?:\.exe)?)(?:\s|$)|^```/i.test(cookies.trim());
   useEffect(() => { props.onConfigured?.(Boolean(state?.configured)); }, [state?.configured, props.onConfigured]);
   async function refresh() {
     const result = await api<SessionState>('/mercado-livre/session');
@@ -94,7 +95,7 @@ export function MercadoLivreSessionPanel(props: PageProps & { onConfigured?: (co
     </details>
     <form onSubmit={save} className="form-stack">
       <label>Etiqueta de afiliado do Mercado Livre
-        <input value={tag} onChange={(e) => setTag(e.target.value)} maxLength={100} required={!/^curl\s/.test(cookies.trim())} placeholder="Preenchida automaticamente pelo cURL; obrigatória para cookies" autoComplete="off" />
+        <input value={tag} onChange={(e) => setTag(e.target.value)} maxLength={100} required={!isCapture} placeholder="Preenchida automaticamente pelo cURL; obrigatória para cookies" autoComplete="off" />
       </label>
       <label>Sessão ou cURL do Mercado Livre
         <textarea className="session-secret" value={cookies} onChange={(e) => setCookies(e.target.value)} maxLength={48000} required autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} rows={5} placeholder={state?.configured ? 'Sessão salva · cole uma nova captura para substituir' : 'Cole o cURL (bash) da requisição createLink ou o JSON da extensão Vorka'} />
@@ -102,7 +103,7 @@ export function MercadoLivreSessionPanel(props: PageProps & { onConfigured?: (co
       </label>
       <label className="checkbox-label"><input type="checkbox" checked={authorized} onChange={(e) => setAuthorized(e.target.checked)} required /><span>Esta sessão é da minha conta e autorizo o Vorka a gerar meus links de afiliado.</span></label>
       <div className="button-row">
-        <button className="button primary" disabled={!props.authenticated || Boolean(busy) || !authorized || !cookies || (!tag && !/^curl\s/.test(cookies.trim()))}>{busy === 'save' ? <LoaderCircle size={16} className="spin" /> : <Save size={16} />}Salvar sessão</button>
+        <button className="button primary" disabled={!props.authenticated || Boolean(busy) || !authorized || !cookies || (!tag && !isCapture)}>{busy === 'save' ? <LoaderCircle size={16} className="spin" /> : <Save size={16} />}Salvar sessão</button>
         {state?.configured && <button type="button" className="button" onClick={remove} disabled={Boolean(busy)}><Unplug size={16} />Desconectar sessão</button>}
       </div>
     </form>

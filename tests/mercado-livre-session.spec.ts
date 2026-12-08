@@ -13,7 +13,7 @@ test('captura igual ao vídeo conecta sem API, testa link, preenche a oferta e d
   let state: any = { configured: false, status: 'not_configured', tag: '', detail: 'Sessão não configurada.' };
   const capture = `curl 'https://www.mercadolivre.com.br/affiliate-program/api/v2/affiliates/createLink' \\
  -b 'ssid=SESSION_FIXTURE_ONLY; _csrf=CSRF_FIXTURE_ONLY' \\
- --data-raw '${JSON.stringify({ urls: [product], tag: 'vorka_fixture' })}'`;
+ --data-raw $'${JSON.stringify({ urls: [product], tag: 'vorka_fixture' })}'`;
   const changes: { path: string; body: any }[] = [];
   await page.route('**/api/**', async (route) => {
     const request = route.request(); const path = new URL(request.url()).pathname;

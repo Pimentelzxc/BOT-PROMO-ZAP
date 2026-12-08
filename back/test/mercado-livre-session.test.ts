@@ -177,6 +177,17 @@ test('rotas de sessão exigem login e nunca devolvem cookies; desconexão persis
   assert.equal(state.headers['cache-control'], 'no-store');
   assert.ok(!JSON.stringify(state.body).includes('SESSION_FIXTURE_ONLY'));
   assert.ok(!('cookies' in state.body));
+  const ansiCapture = capture.replace("--data-raw '", () => "--data-raw $'");
+  const modern = await request(app).put('/api/mercado-livre/session').set('Authorization', 'Bearer fixture')
+    .send({ cookies: ansiCapture, authorized: true }).expect(200);
+  assert.equal(modern.body.tag, tag);
+  assert.ok(!JSON.stringify(modern.body).includes('SESSION_FIXTURE_ONLY'));
+  const beforeInvalid = await readFile(f.file, 'utf8');
+  const invalid = await request(app).put('/api/mercado-livre/session').set('Authorization', 'Bearer fixture')
+    .send({ cookies: capture.replace('www.mercadolivre.com.br', 'PRIVATE_HOST_FIXTURE.example'), authorized: true }).expect(422);
+  assert.match(invalid.body.error, /ML_CAPTURE_ENDPOINT/);
+  assert.ok(!/PRIVATE_|SESSION_FIXTURE_ONLY/.test(invalid.body.error));
+  assert.equal(await readFile(f.file, 'utf8'), beforeInvalid);
   await request(app).post('/api/mercado-livre/affiliate-link').set('Authorization', 'Bearer fixture').send({ url: 'https://127.0.0.1/' }).expect(422);
   await request(app).delete('/api/mercado-livre/session').set('Authorization', 'Bearer fixture').expect(200);
   assert.equal((await mercadoLivreSession(f.config).state(owner)).configured, false);

@@ -13,6 +13,8 @@ O Vorka aceita a captura do gerador de links do Mercado Livre como cURL (bash), 
 
 O cURL contém dados que dão acesso à conta. Cole somente no campo protegido do seu Vorka, nunca em chats, issues, logs ou arquivos versionados. O parser apenas lê texto e extrai Cookie, CSRF, etiqueta e produto; não executa o comando, não lê arquivos mencionados nele e não aceita outros destinos HTTP.
 
+A leitura aceita aspas simples, duplas e ANSI-C (`$'...'`) do Bash, continuações de linha LF/CRLF e opções no formato `--header=...` ou `--data-raw=...`. Flags de rede do comando não são aplicadas. Se a captura for recusada, a mensagem contém apenas um código seguro, como `ML_CAPTURE_QUOTING`, `ML_CAPTURE_ENDPOINT`, `ML_CAPTURE_BODY` ou `ML_CAPTURE_COOKIE`. Para pedir ajuda, informe somente esse código, sem enviar a captura. Formatos de PowerShell/cmd e pedidos fora dos endpoints reconhecidos continuam sendo recusados.
+
 Como alternativa opcional para cookies em JSON, existe uma extensão local em `integrations/mercado-livre-session-extension/`, distribuída em `/downloads/vorka-mercado-livre-session.zip`. Ela copia a sessão apenas ao clicar; não faz requisições de rede. Não precisa instalar extensão para o fluxo por cURL. Para reconstruir o ZIP público a partir dos quatro arquivos de origem, use `node scripts/build-ml-extension.mjs` (Python padrão é usado somente no empacotamento, nunca na aplicação).
 
 ## Usar nas ofertas
