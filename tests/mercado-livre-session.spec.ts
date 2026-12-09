@@ -11,7 +11,7 @@ async function session(page: Page) {
 test('captura igual ao vídeo conecta sem API, testa link, preenche a oferta e desconecta', async ({ page }, info) => {
   await session(page);
   let state: any = { configured: false, status: 'not_configured', tag: '', detail: 'Sessão não configurada.' };
-  const capture = `curl 'https://www.mercadolivre.com.br/affiliate-program/api/v2/affiliates/createLink' \\
+  const capture = `curl 'https://www.mercadolivre.com.br/affiliate-program/api/v2/affiliates/linkbuilder/createLink' \\
  -b 'ssid=SESSION_FIXTURE_ONLY; _csrf=CSRF_FIXTURE_ONLY' \\
  --data-raw $'${JSON.stringify({ urls: [product], tag: 'vorka_fixture' })}'`;
   const changes: { path: string; body: any }[] = [];

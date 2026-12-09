@@ -108,6 +108,26 @@ test('sessão persistida é criptografada, vinculada ao dono e só fica validada
   assert.equal((await service.state(owner)).configured, false);
   await assert.rejects(service.generate(owner, url), /Conecte sua sessão/);
 });
+
+test('captura linkbuilder usa sua própria rota na validação da sessão', async (t) => {
+  const f = await fixture(t);
+  const source = capture.replace('/affiliates/createLink', '/affiliates/linkbuilder/createLink');
+  let count = 0;
+  const service = mercadoLivreSession(f.config, { robots: async () => 0,
+    request: async (target, session, method, csrf, product) => {
+      count++;
+      assert.equal(target, 'https://www.mercadolivre.com.br/affiliate-program/api/v2/affiliates/linkbuilder/createLink');
+      assert.equal(session.endpoint, 'linkbuilder');
+      assert.equal(method, 'POST'); assert.equal(csrf, 'CAPTURE_CSRF_FIXTURE');
+      assert.equal(product, url);
+      return { status: 200, body: JSON.stringify({ urls: [answer] }) };
+    },
+  });
+  await service.save(owner, { cookies: source, authorized: true });
+  assert.equal((await service.generate(owner, url)).affiliate_url, answer.short_url);
+  assert.equal(count, 1);
+  assert.equal((await service.state(owner)).status, 'ready');
+});
 test('recusas e limite interrompem sem repetição, vazamento de resposta ou validação fictícia', async (t) => {
   const f = await fixture(t);
   for (const reply of [

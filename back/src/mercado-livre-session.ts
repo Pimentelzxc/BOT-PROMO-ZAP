@@ -112,7 +112,7 @@ type SessionDependencies = {
   html: (url: string) => Promise<string>;
 };
 async function sessionRequest(url: string, session: Session, method: 'GET' | 'POST', csrf?: string, product?: string): Promise<Reply> {
-  // A sessão só sai para estes dois caminhos fixos. Nunca segue redirects.
+  // A sessão só sai para os caminhos fixos reconhecidos. Nunca segue redirects.
   if (url !== builder && !Object.values(mlSessionEndpoints).includes(url as any)) throw new AppError(422, 'Destino de sessão não permitido.');
   const agent = await pinnedAgent('www.mercadolivre.com.br');
   try {
@@ -126,8 +126,8 @@ async function sessionRequest(url: string, session: Session, method: 'GET' | 'PO
         ...(method === 'POST' ? { 'Content-Type': 'application/json', 'x-csrf-token': csrf!,
           Origin: origin, Referer: builder } : {}),
       },
-      ...(method === 'POST' ? { data: JSON.stringify(session.endpoint === 'create_link'
-        ? { urls: [product], tag: session.tag } : { url: product, tag: session.tag }) } : {}),
+      ...(method === 'POST' ? { data: JSON.stringify(session.endpoint === 'stripe'
+        ? { url: product, tag: session.tag } : { urls: [product], tag: session.tag }) } : {}),
     });
     return { status: response.status, body: String(response.data), location: response.headers.location };
   } catch {

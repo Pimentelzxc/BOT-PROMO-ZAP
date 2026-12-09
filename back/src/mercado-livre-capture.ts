@@ -2,6 +2,7 @@ import { AppError } from './domain.js';
 export const mlSessionEndpoints = {
   stripe: 'https://www.mercadolivre.com.br/affiliate-program/api/v2/stripe/user/links',
   create_link: 'https://www.mercadolivre.com.br/affiliate-program/api/v2/affiliates/createLink',
+  linkbuilder: 'https://www.mercadolivre.com.br/affiliate-program/api/v2/affiliates/linkbuilder/createLink',
 } as const;
 export type MlEndpoint = keyof typeof mlSessionEndpoints;
 const captureMessages = {
@@ -128,7 +129,7 @@ export function parseMercadoLivreCapture(source: string) {
     const csrf = headers.get('x-csrf-token');
     if (!cookie || cookie.length > 24000 || /[\r\n\0]/.test(cookie)) fail('COOKIE');
     if (csrf && (csrf.length > 4096 || /[^\x21-\x7E]/.test(csrf))) fail('CSRF');
-    const product = endpoint === 'create_link' ? payload.urls?.[0] : payload.url;
+    const product = endpoint === 'stripe' ? payload.url : payload.urls?.[0];
     if ((payload.tag != null && typeof payload.tag !== 'string') || (product != null && typeof product !== 'string')) fail('BODY');
     return { cookies: cookie, tag: (payload.tag || '') as string, csrf, endpoint, product: product as string | undefined };
   } catch (error) {

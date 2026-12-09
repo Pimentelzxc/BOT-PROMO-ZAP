@@ -7,6 +7,19 @@ const cookies = 'ssid=SESSION_CAPTURE_FIXTURE; _csrf=CSRF_CAPTURE_FIXTURE';
 const body = JSON.stringify({ urls: [product], tag: 'vorka_fixture' });
 const ordinary = `curl '${endpoint}' -b '${cookies}' --data-raw '${body}'`;
 
+test('rota linkbuilder capturada no portal é reconhecida sem aceitar caminhos ou hosts arbitrários', () => {
+  const linkbuilder = ordinary.replace('/affiliates/createLink', '/affiliates/linkbuilder/createLink');
+  const result = parseMercadoLivreCapture(linkbuilder);
+  assert.equal(result.endpoint, 'linkbuilder');
+  assert.equal(result.product, product);
+  assert.equal(result.cookies, cookies);
+  assert.equal(result.tag, 'vorka_fixture');
+  for (const value of [linkbuilder.replace('/linkbuilder/', '/unknown/'),
+    linkbuilder.replace('www.mercadolivre.com.br', 'api.mercadolivre.com.br'),
+    linkbuilder.replace('/createLink', '/createLink?destination=PRIVATE_FIXTURE')])
+    assert.throws(() => parseMercadoLivreCapture(value), (error: any) => error.code === 'ENDPOINT');
+});
+
 test('cURL Bash com aspas ANSI-C, escapes de Unicode e cabeçalhos do navegador preserva sessão e JSON', () => {
   const capture = String.raw`curl '${endpoint}' \
     -H $'Cookie: ${cookies}' \
