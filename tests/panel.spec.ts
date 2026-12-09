@@ -33,6 +33,20 @@ test('rascunho reage ao produto e não permite salvar sem autenticação', async
     true,
   );
 });
+test('menu agrupa as páginas por tarefa e mantém os atalhos da visão geral', async ({ page, isMobile }) => {
+  await page.goto('/');
+  const menu = page.getByRole('button', { name: 'Abrir menu' });
+  if (isMobile) await menu.click();
+  const navigation = page.getByRole('navigation', { name: 'Navegação principal' });
+  await expect(navigation.getByRole('group', { name: 'Publicação', exact: true }).getByRole('link', { name: 'Fila de publicações' })).toBeVisible();
+  await expect(navigation.getByRole('group', { name: 'Pesquisa' }).getByRole('link', { name: 'Radar de Preços' })).toBeVisible();
+  await navigation.getByRole('group', { name: 'Integrações e ajustes' }).getByRole('link', { name: 'WhatsApp' }).click();
+  await expect(page).toHaveURL(/#whatsapp$/);
+  if (isMobile) await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await page.goto('/');
+  await page.locator('.dashboard-shortcuts').getByRole('link', { name: /Fila de publicações/ }).click();
+  await expect(page).toHaveURL(/#queue$/);
+});
 test('guia abre e explica os passos de conexão', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Configurar agora' }).click();

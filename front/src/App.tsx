@@ -7,7 +7,6 @@ import {
   Boxes,
   ChartNoAxesCombined,
   Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleHelp,
@@ -29,12 +28,10 @@ import {
   Search,
   Settings2,
   ShieldCheck,
-  Sparkles,
   Tag,
   TrendingUp,
   WifiOff,
   X,
-  Zap,
   Square,
 } from 'lucide-react';
 import {
@@ -82,24 +79,31 @@ type Page =
   | 'affiliates'
   | 'whatsapp'
   | 'settings';
-const navigation = [
-  { id: 'dashboard', name: 'Visão geral', icon: LayoutDashboard },
-  { id: 'explore', name: 'Explorar Ofertas', icon: Search },
-  { id: 'radar', name: 'Radar de Preços', icon: Activity },
-  { id: 'comparator', name: 'Comparador', icon: ChartNoAxesCombined },
-  { id: 'history', name: 'Histórico de Preços', icon: TrendingUp },
-  { id: 'alerts', name: 'Alertas', icon: BellRing },
-  { id: 'diagnostics', name: 'Diagnóstico', icon: ShieldCheck },
-  { id: 'offers', name: 'Minhas ofertas', icon: Tag },
-  { id: 'new', name: 'Nova oferta', icon: Plus },
-  { id: 'queue', name: 'Fila de publicações', icon: ClipboardList },
-  { id: 'products', name: 'Produtos', icon: Boxes },
-  { id: 'templates', name: 'Mensagens', icon: FileText },
-  { id: 'affiliates', name: 'Afiliados', icon: Link2 },
-  { id: 'stores', name: 'Lojas e automação', icon: Settings2 },
-  { id: 'whatsapp', name: 'WhatsApp', icon: MessageCircle },
-  { id: 'settings', name: 'Configurações', icon: Settings2 },
-] as const;
+const navigationGroups: { title: string; items: { id: Page; name: string; icon: typeof Tag }[] }[] = [
+  { title: 'Publicação', items: [
+    { id: 'dashboard', name: 'Visão geral', icon: LayoutDashboard },
+    { id: 'new', name: 'Nova oferta', icon: Plus },
+    { id: 'queue', name: 'Fila de publicações', icon: ClipboardList },
+    { id: 'offers', name: 'Minhas ofertas', icon: Tag },
+    { id: 'templates', name: 'Mensagens', icon: FileText },
+  ] },
+  { title: 'Pesquisa', items: [
+    { id: 'explore', name: 'Explorar Ofertas', icon: Search },
+    { id: 'radar', name: 'Radar de Preços', icon: Activity },
+    { id: 'comparator', name: 'Comparador', icon: ChartNoAxesCombined },
+    { id: 'history', name: 'Histórico de Preços', icon: TrendingUp },
+    { id: 'alerts', name: 'Alertas', icon: BellRing },
+    { id: 'products', name: 'Produtos', icon: Boxes },
+  ] },
+  { title: 'Integrações e ajustes', items: [
+    { id: 'whatsapp', name: 'WhatsApp', icon: MessageCircle },
+    { id: 'affiliates', name: 'Afiliados', icon: Link2 },
+    { id: 'stores', name: 'Lojas e automação', icon: Settings2 },
+    { id: 'diagnostics', name: 'Diagnóstico', icon: ShieldCheck },
+    { id: 'settings', name: 'Configurações', icon: Settings2 },
+  ] },
+];
+const navigation = navigationGroups.flatMap((group) => group.items);
 function getPage(): Page {
   const name = location.hash.slice(1).split('?')[0];
   return navigation.some((n) => n.id === name) ? (name as Page) : 'dashboard';
@@ -145,6 +149,14 @@ export function App() {
     window.addEventListener('hashchange', handler);
     return () => window.removeEventListener('hashchange', handler);
   }, []);
+  useEffect(() => {
+    if (!mobile) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobile(false);
+    };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [mobile]);
   useEffect(() => {
     let active = true;
     let unsubscribe: (() => void) | undefined;
@@ -223,59 +235,39 @@ export function App() {
       {mobile && (
         <button className="nav-overlay" aria-label="Fechar menu" onClick={() => setMobile(false)} />
       )}
-      <aside className={`sidebar ${mobile ? 'mobile-open' : ''}`}>
-        <a href="#dashboard" className="brand" aria-label="Vorka Promo início">
-          <span className="brand-mark">V</span>
-          <span className="brand-text">
-            VORKA
-            <span>
-              PROMO BOT <span className="version">1.0</span>
-            </span>
-          </span>
+      <aside id="main-navigation" className={`sidebar ${mobile ? 'mobile-open' : ''}`}>
+        <a href="#dashboard" className="vorka-brand" aria-label="Vorka Promo início" onClick={() => setMobile(false)}>
+          <img src="/logo.png" alt="" width="40" height="40" />
+          <span className="nav-label"><strong>Vorka Promo</strong><small>Painel de ofertas</small></span>
         </a>
-        <div className="workspace">
-          <div className="workspace-icon">
-            <img src="/logo.png" alt="Logo Vorka Promo" />
-          </div>
-          <div className="nav-label">
-            <strong>Vorka Promo</strong>
-            <span>Central de operações</span>
-          </div>
-          <ChevronDown size={14} className="nav-label" />
-        </div>
-        <span className="nav-section nav-label">WORKSPACE</span>
         <nav aria-label="Navegação principal">
-          {navigation.map((item) => (
-            <div key={item.id}>
-              {item.id === 'stores' && (
-                <span className="nav-section nav-label integration-label">CONEXÕES E AJUSTES</span>
-              )}
-              <a
-                title={collapsed ? item.name : undefined}
-                className={`nav-item ${page === item.id ? 'active' : ''}`}
-                href={`#${item.id}`}
-                aria-current={page === item.id ? 'page' : undefined}
-                onClick={() => {
-                  setMobile(false);
-                  if (item.id === 'new') setEdit(null);
-                }}
-              >
-                <item.icon size={18} />
-                <span className="nav-label">{item.name}</span>
-                {item.id === 'whatsapp' && <span className="nav-dot nav-label" />}
-              </a>
+          {navigationGroups.map((group) => (
+            <div key={group.title} className="nav-group" role="group" aria-label={group.title}>
+              <span className="nav-section nav-label" aria-hidden="true">{group.title}</span>
+              {group.items.map((item) => (
+                <a
+                  key={item.id}
+                  title={item.name}
+                  aria-label={item.name}
+                  className={`nav-item ${page === item.id ? 'active' : ''}`}
+                  href={`#${item.id}`}
+                  aria-current={page === item.id ? 'page' : undefined}
+                  onClick={() => {
+                    setMobile(false);
+                    if (item.id === 'new') setEdit(null);
+                  }}
+                >
+                  <item.icon size={18} />
+                  <span className="nav-label">{item.name}</span>
+                </a>
+              ))}
             </div>
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="local-card nav-label">
-            <ShieldCheck size={19} />
-            <strong>Seu servidor. Seu controle.</strong>
-            <p>Uma central feita para crescer junto com o seu canal.</p>
-            <button onClick={() => setGuide(true)}>
-              Guia de configuração <ArrowRight size={14} />
-            </button>
-          </div>
+          <button className="sidebar-help" onClick={() => setGuide(true)} aria-label="Guia de configuração">
+            <CircleHelp size={17} /> <span className="nav-label">Guia de configuração</span>
+          </button>
           <button
             className="collapse-button"
             onClick={() => setCollapsed((v) => !v)}
@@ -292,11 +284,13 @@ export function App() {
             <button
               className="icon-button mobile-menu"
               aria-label="Abrir menu"
+              aria-controls="main-navigation"
+              aria-expanded={mobile}
               onClick={() => setMobile(true)}
             >
               <Menu size={20} />
             </button>
-            <span>Workspace</span>
+            <span>Painel</span>
             <ChevronRight size={13} />
             <strong>{navigation.find((n) => n.id === page)?.name}</strong>
           </div>
@@ -422,16 +416,7 @@ export function App() {
           {page === 'affiliates' && access(<AffiliatePage {...props} />)}
           {page === 'settings' && access(<SettingsPage {...props} />)}
           {page === 'whatsapp' && <WhatsAppPage {...props} />}
-          <footer>
-            <span>
-              VORKA PROMO BOT <span className="footer-dot">·</span> Feito para encontrar boas
-              oportunidades.
-            </span>
-            <span>
-              <span className="status-dot" /> Coleta em dois modos{' '}
-              <span className="footer-dot">·</span> America/Sao_Paulo
-            </span>
-          </footer>
+          <footer><span>Vorka Promo</span><span>Horário de Brasília</span></footer>
         </main>
       </div>
       {toast && (
@@ -637,7 +622,7 @@ function Dashboard(props: PageProps & { ready: boolean; onSetup: () => void }) {
       title: 'Ofertas cadastradas',
       value: value('offers'),
       icon: Tag,
-      hint: 'Oportunidades na sua central',
+      hint: 'Total de ofertas salvas',
       tone: 'purple',
     },
     {
@@ -651,7 +636,7 @@ function Dashboard(props: PageProps & { ready: boolean; onSetup: () => void }) {
       title: 'Na fila de publicação',
       value: value('queued'),
       icon: Clock3,
-      hint: 'Prontas para o próximo passo',
+      hint: 'Pendentes, em revisão ou agendadas',
       tone: 'orange',
     },
     {
@@ -664,15 +649,18 @@ function Dashboard(props: PageProps & { ready: boolean; onSetup: () => void }) {
   ];
   return (
     <>
-      <div className="page-heading">
+      <div className="page-heading dashboard-heading">
         <div>
-          <div className="eyebrow">
-            <span className="tiny-line" /> SEU CENTRO DE CONTROLE
-          </div>
+          <time className="dashboard-date">
+            <Clock3 size={14} />
+            {new Intl.DateTimeFormat('pt-BR', {
+              day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Sao_Paulo',
+            }).format(new Date())}
+          </time>
           <h1>
             Visão geral<span className="heading-dot">.</span>
           </h1>
-          <p>Boas ofertas merecem chegar mais longe. Acompanhe tudo por aqui.</p>
+          <p>Prepare suas ofertas, revise a fila e acompanhe o canal.</p>
         </div>
         <div className="actions">
           <button className="button subtle" aria-label="Atualizar dados" onClick={props.onChanged}>
@@ -683,23 +671,6 @@ function Dashboard(props: PageProps & { ready: boolean; onSetup: () => void }) {
             Nova oferta
           </button>
         </div>
-      </div>
-      <div className="overview-strip">
-        <div>
-          <span className="status-dot purple-dot" />
-          <strong>Coleta em dois modos</strong>
-          <span className="strip-divider" />
-          <span>Permissões de coleta e publicação independentes.</span>
-        </div>
-        <span>
-          <Clock3 size={14} />
-          {new Intl.DateTimeFormat('pt-BR', {
-            day: '2-digit',
-            month: 'long',
-            year: 'numeric',
-            timeZone: 'America/Sao_Paulo',
-          }).format(new Date())}
-        </span>
       </div>
       {error && (
         <div className="notice error" role="alert">
@@ -725,8 +696,8 @@ function Dashboard(props: PageProps & { ready: boolean; onSetup: () => void }) {
         <section className="panel publications-panel">
           <div className="panel-heading">
             <div>
-              <h2>Ritmo das publicações</h2>
-              <p>Cada oferta compartilhada é uma nova oportunidade.</p>
+              <h2>Publicações</h2>
+              <p>Registros de envio do seu canal</p>
             </div>
             <Badge>
               <span className="legend-dot" />
@@ -765,13 +736,11 @@ function Dashboard(props: PageProps & { ready: boolean; onSetup: () => void }) {
               <div className="chart-empty">
                 <ChartNoAxesCombined size={28} />
                 <strong>
-                  {data
-                    ? 'Seu próximo resultado começa com uma oferta'
-                    : 'O próximo capítulo do seu canal começa aqui'}
+                  {data ? 'Nenhuma publicação no período' : 'Publicações indisponíveis'}
                 </strong>
                 <span>
                   {data
-                    ? 'As publicações confirmadas aparecerão neste gráfico.'
+                    ? 'As próximas publicações registradas aparecerão aqui.'
                     : 'Conecte sua conta para acompanhar publicações reais.'}
                 </span>
               </div>
@@ -797,38 +766,21 @@ function Dashboard(props: PageProps & { ready: boolean; onSetup: () => void }) {
             ))}
           </div>
         </section>
-        <section className="brand-panel">
-          <div className="brand-panel-top">
-            <span className="brand-mini">
-              <Zap size={13} fill="currentColor" />
-              VORKA PROMO
-            </span>
-            <span className="mini-pill">SEU CANAL, MAIS FORTE</span>
-          </div>
-          <div className="brand-panel-copy">
-            <h2>
-              Encontre.
-              <br />
-              Organize.
-              <br />
-              <span>Compartilhe.</span>
-            </h2>
-            <p>
-              Menos tarefas repetitivas.
-              <br />
-              Mais espaço para boas ofertas.
-            </p>
-            <button onClick={() => props.navigate('new')}>
-              Criar minha primeira oferta <ArrowRight size={17} />
-            </button>
-          </div>
-          <img
-            className="hero-logo"
-            src="/logo.png"
-            alt="Vorka Promo — ofertas, promoções e achados"
-          />
-          <div className="brand-panel-bottom">
-            <ShieldCheck size={14} />A aprovação final é sempre sua.
+        <section className="panel dashboard-shortcuts">
+          <div className="panel-heading"><h2>Acesso rápido</h2></div>
+          <div className="shortcut-list">
+            {([
+              { page: 'queue', title: 'Fila de publicações', description: 'Revise e publique no canal', icon: ClipboardList, tone: 'purple' },
+              { page: 'affiliates', title: 'Afiliados', description: 'Gerencie suas contas e links', icon: Link2, tone: 'orange' },
+              { page: 'whatsapp', title: 'WhatsApp', description: 'Confira a conexão e o canal', icon: MessageCircle, tone: 'green' },
+              { page: 'stores', title: 'Lojas e automação', description: 'Ajuste as fontes e a coleta', icon: Settings2, tone: 'blue' },
+            ] as const).map((shortcut) => (
+              <a href={`#${shortcut.page}`} key={shortcut.page} className="shortcut-link">
+                <span className={`stat-icon ${shortcut.tone}`}><shortcut.icon size={18} /></span>
+                <span><strong>{shortcut.title}</strong><small>{shortcut.description}</small></span>
+                <ChevronRight size={16} aria-hidden="true" />
+              </a>
+            ))}
           </div>
         </section>
       </div>
@@ -839,7 +791,6 @@ function Dashboard(props: PageProps & { ready: boolean; onSetup: () => void }) {
               <h2>
                 Ofertas recentes <span className="count-pill">{data ? data.offers : '—'}</span>
               </h2>
-              <p>Suas últimas oportunidades, em um só lugar.</p>
             </div>
             <button className="text-button" onClick={() => props.navigate('offers')}>
               Ver todas <ArrowRight size={14} />
@@ -882,8 +833,8 @@ function Dashboard(props: PageProps & { ready: boolean; onSetup: () => void }) {
             </div>
           ) : (
             <Empty
-              title="Uma boa oferta pode ser a primeira"
-              description="Adicione um produto, prepare sua mensagem e dê o próximo passo."
+              title="Nenhuma oferta para exibir"
+              description={props.authenticated ? 'Cadastre um produto para preparar a primeira divulgação.' : 'Entre para ver as ofertas cadastradas.'}
               action={
                 <button className="text-button purple-text" onClick={() => props.navigate('new')}>
                   <Plus size={15} />
@@ -897,7 +848,6 @@ function Dashboard(props: PageProps & { ready: boolean; onSetup: () => void }) {
           <div className="panel-heading">
             <div>
               <h2>Central de conexões</h2>
-              <p>A base da sua operação.</p>
             </div>
             <Activity size={18} className="muted" />
           </div>
@@ -907,9 +857,9 @@ function Dashboard(props: PageProps & { ready: boolean; onSetup: () => void }) {
             </span>
             <div>
               <strong>WhatsApp</strong>
-              <span>Canal · publicação manual</span>
+              <span>Canal e publicação</span>
             </div>
-            <Badge tone="neutral">Manual</Badge>
+            <a className="text-button" href="#whatsapp">Abrir <ChevronRight size={14} /></a>
           </div>
           <div className="connection-row">
             <span className="connection-icon purple">
@@ -933,7 +883,6 @@ function Dashboard(props: PageProps & { ready: boolean; onSetup: () => void }) {
             </span>
             <div>
               <strong>Produtos cadastrados</strong>
-              <span>Seu catálogo de oportunidades</span>
             </div>
             <b>{value('products')}</b>
           </div>
@@ -949,7 +898,6 @@ function Dashboard(props: PageProps & { ready: boolean; onSetup: () => void }) {
         <div className="panel-heading">
           <div>
             <h2>Últimas atividades</h2>
-            <p>O que aconteceu na sua central.</p>
           </div>
           <Badge tone="neutral">
             <Clock3 size={12} />
@@ -989,9 +937,7 @@ function Dashboard(props: PageProps & { ready: boolean; onSetup: () => void }) {
               <Activity size={18} />
             </span>
             <p>
-              Por enquanto, tudo tranquilo por aqui.
-              <br />
-              <small>Suas ações aparecerão neste histórico.</small>
+              {props.authenticated ? 'Nenhuma atividade registrada.' : 'Entre para ver as atividades.'}
             </p>
             <ShieldCheck size={28} />
           </div>

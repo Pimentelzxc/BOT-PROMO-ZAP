@@ -2331,3 +2331,89 @@ dialog::backdrop {
 .ml-session-panel a { color: #cba4ff; text-decoration: underline; }
 .ml-session-panel a svg { display: inline-block; vertical-align: -2px; }
 .ml-session-panel .button-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.app .sidebar {
+  background: #14121c;
+  border-color: #2a2537;
+  padding-top: 15px;
+}
+.vorka-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 7px 17px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #2a2537;
+}
+.vorka-brand img { flex: none; border-radius: 11px; }
+.vorka-brand strong { display: block; font-size: 16px; font-weight: 750; }
+.vorka-brand small { display: block; color: #a69ab8; font-size: 11px; margin-top: 3px; }
+.nav-group + .nav-group { margin-top: 16px; }
+.nav-group .nav-section { color: #a496b6; margin: 0 0 5px; text-transform: uppercase; }
+.nav-group .nav-item { min-height: 34px; padding-block: 7px; margin-block: 2px; color: #c0b8cf; }
+.nav-group .nav-item.active { color: #ead9ff; background: #302240; border-color: #524064; }
+.sidebar-bottom { padding-top: 13px; }
+.sidebar-help {
+  width: 100%; display: flex; align-items: center; gap: 10px;
+  padding: 9px 11px; color: #c9b9df; font-size: 12px; border-radius: 8px;
+}
+.sidebar-help:hover { background: #261c32; }
+.collapse-button { padding-top: 8px; }
+.collapsed .vorka-brand, .collapsed .sidebar-help { justify-content: center; }
+.app .topbar {
+  height: 62px;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: #100f17f5;
+}
+.dashboard-heading {
+  padding: 20px 24px;
+  border: 1px solid #39284b;
+  border-radius: 13px;
+  background: linear-gradient(115deg, #281d36, #191420 66%, #1e1829);
+}
+.dashboard-date { display: inline-flex; align-items: center; gap: 7px; color: #c8aedc; font-size: 11px; }
+.dashboard-shortcuts .panel-heading { padding-bottom: 8px; }
+.shortcut-list { display: grid; padding: 0 16px 16px; gap: 6px; }
+.shortcut-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+  padding: 10px;
+  border: 1px solid #2d2639;
+  border-radius: 9px;
+  background: #191521;
+}
+.shortcut-link:hover { background: #231b30; border-color: #644784; }
+.shortcut-link strong, .shortcut-link small { display: block; }
+.shortcut-link strong { font-size: 13px; }
+.shortcut-link small { margin-top: 3px; font-size: 11px; color: #aba0ba; }
+.shortcut-link > svg { color: #b699d5; }
+.ml-session-panel { max-width: none; }
+.ml-session-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 24px;
+  align-items: start;
+}
+.ml-session-instructions {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid #392c46;
+  border-radius: 10px;
+  background: #1c1626;
+}
+.ml-session-actions { display: grid; gap: 16px; min-width: 0; }
+@media (max-width: 1000px) {
+  .ml-session-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+@media (max-width: 700px) {
+  .app .sidebar { visibility: hidden; }
+  .app .sidebar.mobile-open { visibility: visible; }
+  .sidebar .collapse-button { display: none; }
+  .collapsed .vorka-brand, .collapsed .sidebar-help { justify-content: flex-start; }
+  .dashboard-heading { padding: 15px; }
+}
