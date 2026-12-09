@@ -3,11 +3,15 @@ import { Badge } from '../components';
 import type { PageProps } from '../App';
 import { Heading } from './page-ui';
 import { useEffect, useState } from 'react';
-import { api } from '../lib';
+import { api, dateTime } from '../lib';
+
+type Connection = { connection: string; instance: string; name: string | null; number: string | null;
+  channel?: { name: string | null; followers: number | null }; last_post?: string | null; posted_today?: number | null };
 
 export function WhatsAppPage(props: PageProps) {
   const [publisher, setPublisher] = useState(false);
   const [manual, setManual] = useState<any>(null);
+  const [connection, setConnection] = useState<Connection | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -17,7 +21,10 @@ export function WhatsAppPage(props: PageProps) {
         .catch(() => {});
   }, [props.authenticated, props.refresh]);
   useEffect(() => {
-    if (props.authenticated) api('/whatsapp/manual').then(setManual).catch(() => setManual(null));
+    if (props.authenticated) {
+      api('/whatsapp/manual').then(setManual).catch(() => setManual(null));
+      api<Connection>('/workspace/whatsapp').then((data) => setConnection(data.connection ? data : null)).catch(() => setConnection(null));
+    }
   }, [props.authenticated, props.refresh]);
   return (
     <>
@@ -25,7 +32,24 @@ export function WhatsAppPage(props: PageProps) {
         eyebrow="SEU CANAL, SUA COMUNIDADE"
         title="WhatsApp"
         description="Configure o canal e publique suas ofertas pelo painel."
+        action={<button className="button" onClick={() => props.navigate('offer-inbox')}>Caixa de entrada <ArrowRight size={16} /></button>}
       />
+      {connection && <section className="panel form-panel">
+        <div className="workspace-identity"><img src="/logo.png" alt="" width="48" height="48" />
+          <div><h2>{connection.name || connection.instance || 'Conta WhatsApp'}</h2>{connection.number && <p className="muted">+{connection.number}</p>}</div>
+          <Badge tone={connection.connection === 'connected' ? 'green' : 'neutral'}>
+            {connection.connection === 'connected' ? 'Conectado' : connection.connection === 'disconnected' ? 'Desconectado' : 'Conexão indisponível'}
+          </Badge>
+        </div>
+        <div className="field-grid">
+          <div><p className="muted">Última postagem</p><strong>{connection.last_post ? dateTime(connection.last_post) : 'Sem registro'}</strong></div>
+          <div><p className="muted">Postadas hoje</p><strong>{connection.posted_today ?? '—'}</strong></div>
+          <div><p className="muted">Canal</p><strong>{connection.channel?.name || '—'}</strong></div>
+          <div><p className="muted">Seguidores</p><strong>{connection.channel?.followers ?? 'Indisponível'}</strong></div>
+        </div>
+        <div className="actions"><button className="button" onClick={props.onChanged}>Atualizar conexão</button>
+          <button className="button" onClick={() => props.navigate('destination')}>Ver canal de publicação</button></div>
+      </section>}
       <section className="panel form-panel">
         <h2>Publicação pelo botão</h2>
         <p>Canal: <strong>{manual?.channel || 'Ainda não configurado no servidor'}</strong></p>

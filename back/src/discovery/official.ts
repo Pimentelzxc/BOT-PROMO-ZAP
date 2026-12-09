@@ -144,7 +144,7 @@ export function normalizeAmazon(item: any, partnerTag: string): Candidate | null
   });
   return parsed.success ? parsed.data : null;
 }
-async function shopeeRequest(credentials: Credentials, query: string) {
+export async function shopeeRequest(credentials: Credentials, query: string) {
   if (!/^\d+$/.test(credentials.app_id || '') || !credentials.app_secret)
     throw new AppError(422, 'Configure app_id e app_secret da Open API de afiliados Shopee.');
   const timestamp = Math.floor(Date.now() / 1000).toString();

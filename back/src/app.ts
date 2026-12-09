@@ -21,6 +21,8 @@ import { seal, unseal } from './crypto.js';
 import { adapters } from './marketplaces.js';
 import { mercadoLivreSession } from './mercado-livre-session.js';
 import { mercadoLivreRouter } from './mercado-livre-routes.js';
+import { offerInboxRouter } from './offer-inbox.js';
+import { storefrontRouter, workspaceRouter } from './workspace.js';
 import { discoveryRouter } from './discovery/routes.js';
 import { createPublisher } from './discovery/publisher.js';
 import { radarRouter } from './radar/routes.js';
@@ -117,6 +119,7 @@ export function createApp(c: Config) {
       res.set('Cache-Control', 'no-store').redirect(302, safeUrl.parse(url));
     },
   );
+  app.use('/api/storefront', storefrontRouter(c));
   app.use('/api', async (req, res, next) => {
     if (!configured(c))
       throw new AppError(503, 'Configure o Supabase e ADMIN_EMAILS no arquivo .env.');
@@ -144,6 +147,8 @@ export function createApp(c: Config) {
   app.use('/api/radar', radarRouter(c));
   app.use('/api/operations', operationsRouter(c));
   app.use('/api/mercado-livre', mercadoLivreRouter(c, mlSession));
+  app.use('/api/offer-inbox', offerInboxRouter(c, mlSession));
+  app.use('/api/workspace', workspaceRouter(c));
   app.get(
     '/api/dashboard',
     route(async (req, res) => res.json(check(await req.db.rpc('dashboard_metrics')))),
@@ -205,11 +210,12 @@ export function createApp(c: Config) {
       let query = req.db
         .from('publication_queue')
         .select(
-          'id,user_id,offer_id,status,scheduled_at,attempts,last_error,created_at,updated_at,publication_mode,offers(*),publication_history(delivery_mode)',
+          'id,user_id,offer_id,status,scheduled_at,attempts,last_error,created_at,updated_at,publication_mode,offers!inner(*),publication_history(delivery_mode)',
           { count: 'exact' },
         )
         .order('created_at', { ascending: false });
       if (status) query = query.eq('status', status);
+      if (req.query.store) query = query.eq('offers.marketplace_slug', z.enum(activeMarketplaces).parse(req.query.store));
       const result = await query.range((page - 1) * 12, page * 12 - 1);
       res.json({ items: check(result), total: result.count || 0, page });
     }),

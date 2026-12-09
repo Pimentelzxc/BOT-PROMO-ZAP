@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  activeStores,
   api,
   dateTime,
   money,
@@ -26,11 +27,12 @@ import { Badge, Empty, Loading, Modal, Pagination } from '../components';
 import type { PageProps } from '../App';
 import { Heading, ErrorNotice } from './page-ui';
 
-export function QueuePage(props: PageProps & { onEdit: (offer: Offer) => void }) {
+export function QueuePage(props: PageProps & { onEdit: (offer: Offer) => void; reviewOfferId: string | null; onReviewed: () => void }) {
   const [items, setItems] = useState<Queue[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [status, setStatus] = useState('');
+  const [store, setStore] = useState('');
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
   const [message, setMessage] = useState<{
@@ -58,7 +60,7 @@ export function QueuePage(props: PageProps & { onEdit: (offer: Offer) => void })
     let active = true;
     setBusy(true);
     setError('');
-    api(`/queue?page=${page}${status ? `&status=${status}` : ''}`)
+    api(`/queue?page=${page}${status ? `&status=${status}` : ''}${store ? `&store=${store}` : ''}`)
       .then((data) => {
         if (active) {
           setItems(data.items);
@@ -74,7 +76,13 @@ export function QueuePage(props: PageProps & { onEdit: (offer: Offer) => void })
     return () => {
       active = false;
     };
-  }, [page, status, props.refresh]);
+  }, [page, status, store, props.refresh]);
+  useEffect(() => {
+    if (!props.reviewOfferId || busy) return;
+    const next = items.find((item) => item.offers.id === props.reviewOfferId);
+    props.onReviewed();
+    if (next) void prepare(next);
+  }, [props.reviewOfferId, busy, items]);
   async function action(item: Queue, name: string, extra = {}) {
     setWorking(true);
     try {
@@ -127,10 +135,10 @@ export function QueuePage(props: PageProps & { onEdit: (offer: Offer) => void })
         title="Fila de publicações"
         description="Revise, aprove e prepare o conteúdo para o seu canal."
         action={
-          <button className="button primary" onClick={() => props.navigate('new')}>
-            <Plus size={16} />
-            Nova oferta
-          </button>
+          <div className="actions workspace-chips">
+            <button className="button" onClick={() => props.navigate('offer-inbox')}><MessageCircle size={16} /> Caixa de entrada</button>
+            <button className="button primary" onClick={() => props.navigate('new')}><Plus size={16} /> Nova oferta</button>
+          </div>
         }
       />
       <div className="notice">
@@ -157,6 +165,12 @@ export function QueuePage(props: PageProps & { onEdit: (offer: Offer) => void })
                   {label}
                 </option>
               ))}
+            </select>
+          </label>
+          <label className="inline-label">Loja
+            <select aria-label="Filtrar loja" value={store} onChange={(e) => { setPage(1); setStore(e.target.value); }}>
+              <option value="">Todas</option>
+              {Object.entries(activeStores).map(([slug, name]) => <option key={slug} value={slug}>{name}</option>)}
             </select>
           </label>
           <Badge tone="neutral">{total} itens na fila</Badge>

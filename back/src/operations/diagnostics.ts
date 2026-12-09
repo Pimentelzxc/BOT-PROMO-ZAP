@@ -212,14 +212,15 @@ export async function diagnosticOverview(db: SupabaseClient, config: Config, own
   for (const key of ['worker_discovery', 'worker_radar']) {
     const event = activityRows.find((row) => row.service_key === key);
     const enabled =
-      key === 'worker_radar' ? config.radar?.workerEnabled : config.discovery?.workerEnabled;
+      key === 'worker_radar' ? config.radar?.workerEnabled : Boolean(config.serviceRoleKey && config.adminEmails.length === 1);
     result.push({
       key,
       name: key === 'worker_radar' ? 'Worker Radar' : 'Worker de coleta',
       status: !enabled ? 'not_configured' : event?.status || 'not_checked',
       detail: !enabled
         ? 'Worker desativado nesta configuração.'
-        : event?.detail || 'Execução ainda não observada.',
+        : event?.detail || (key === 'worker_discovery' && !config.discovery?.workerEnabled
+          ? 'Busca agendada para APIs conectadas pelo painel.' : 'Execução ainda não observada.'),
       last_execution: event?.executed_at || null,
       last_status: event?.status || null,
       response_ms: event?.response_ms ?? null,

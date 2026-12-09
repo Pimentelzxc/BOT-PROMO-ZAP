@@ -10,6 +10,7 @@ import {
   stores,
   toSaoPauloISO,
   type Offer,
+  type OfferDraft,
   type Queue,
 } from '../lib';
 import { Badge } from '../components';
@@ -30,7 +31,7 @@ const blankOffer = {
   scheduled_at: '',
 };
 
-function previewMessage(form: typeof blankOffer, template: string, signature: string) {
+export function previewMessage(form: Pick<typeof blankOffer, 'title' | 'original_price' | 'current_price' | 'coupon' | 'affiliate_url' | 'description'>, template: string, signature: string) {
   const values: Record<string, string> = {
     title: form.title || 'Nome do produto',
     original_price: Number(form.original_price)
@@ -52,7 +53,7 @@ function previewMessage(form: typeof blankOffer, template: string, signature: st
   return message;
 }
 
-export function NewOffer(props: PageProps & { edit: Offer | null }) {
+export function NewOffer(props: PageProps & { edit: Offer | null; draft?: OfferDraft | null; onReview: (id: string) => void }) {
   const [form, setForm] = useState(blankOffer);
   const [verified, setVerified] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -79,10 +80,21 @@ export function NewOffer(props: PageProps & { edit: Offer | null }) {
         marketplace_slug: offer.marketplace_slug,
         scheduled_at: queue?.scheduled_at ? localDateInput(queue.scheduled_at) : '',
       });
+    } else if (props.draft) {
+      const draft = props.draft;
+      setForm({
+        ...blankOffer,
+        title: draft.title,
+        original_url: draft.original_url,
+        affiliate_url: draft.affiliate_url,
+        current_price: draft.current_price?.toString() ?? '',
+        image_url: draft.image_url,
+        marketplace_slug: draft.marketplace_slug,
+      });
     } else setForm(blankOffer);
     setVerified(false);
     setError('');
-  }, [props.edit]);
+  }, [props.edit, props.draft]);
   useEffect(() => {
     if (!props.authenticated) return;
     Promise.all([api('/templates'), api('/settings')])
@@ -144,13 +156,14 @@ export function NewOffer(props: PageProps & { edit: Offer | null }) {
         scheduled_at: form.scheduled_at ? toSaoPauloISO(form.scheduled_at) : null,
         price_verified: verified,
       };
-      await api(props.edit ? `/offers/${props.edit.id}` : '/offers', {
+      const result = await api<{ id: string }>(props.edit ? `/offers/${props.edit.id}` : '/offers', {
         method: props.edit ? 'PUT' : 'POST',
         body: JSON.stringify(payload),
       });
       props.notify('Oferta salva e enviada para aprovação.');
       props.onChanged();
-      props.navigate('queue');
+      if (props.draft && !form.scheduled_at) props.onReview(result.id);
+      else props.navigate('queue');
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -166,6 +179,7 @@ export function NewOffer(props: PageProps & { edit: Offer | null }) {
         description="Do link à mensagem. Prepare sua próxima boa oportunidade."
       />
       <ErrorNotice message={error} />
+      {props.draft?.notice && <div className="notice"><ShieldCheck size={18} /><span>{props.draft.notice}</span></div>}
       {!props.authenticated && (
         <div className="notice">
           <ShieldCheck size={18} />
@@ -182,6 +196,9 @@ export function NewOffer(props: PageProps & { edit: Offer | null }) {
               <div>
                 <h2>Comece pelo produto</h2>
                 <p>Importe do Mercado Livre ou preencha os dados abaixo.</p>
+                <button className="text-button" type="button" onClick={() => props.navigate('offer-inbox')}>
+                  Preparar a partir de um link do WhatsApp
+                </button>
               </div>
             </div>
             <label>
@@ -359,7 +376,7 @@ export function NewOffer(props: PageProps & { edit: Offer | null }) {
             </label>
             <button className="button primary" disabled={busy || !props.authenticated}>
               {busy ? <LoaderCircle size={17} className="spin" /> : <Save size={17} />}
-              {busy ? 'Salvando…' : 'Salvar e enviar para aprovação'}
+              {busy ? 'Salvando…' : props.draft && !form.scheduled_at ? 'Salvar e conferir envio' : 'Salvar e enviar para aprovação'}
             </button>
           </section>
         </div>

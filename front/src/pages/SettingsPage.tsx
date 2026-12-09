@@ -4,6 +4,7 @@ import { api, defaultSettings } from '../lib';
 import { Loading } from '../components';
 import type { PageProps } from '../App';
 import { Heading, ErrorNotice } from './page-ui';
+import { ScheduleDays } from './WorkspacePages';
 
 export function SettingsPage(props: PageProps) {
   const [form, setForm] = useState(defaultSettings);
@@ -43,7 +44,7 @@ export function SettingsPage(props: PageProps) {
     <>
       <Heading
         eyebrow="DO SEU JEITO"
-        title="Configurações"
+        title="Horário e limites"
         description="Defina a identidade do canal e os limites da sua operação."
       />
       <ErrorNotice message={error} />
@@ -152,6 +153,7 @@ export function SettingsPage(props: PageProps) {
           </section>
         </form>
       )}
+      <ScheduleDays {...props} />
     </>
   );
 }

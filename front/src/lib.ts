@@ -8,6 +8,16 @@ export let auth: SupabaseClient | null = null;
 // Vazio mantém o proxy local do Vite/nginx. Na Vercel, aponta para a API HTTPS.
 const apiOrigin = (import.meta.env.VITE_API_ORIGIN || '').trim().replace(/\/$/, '');
 export const apiUrl = (path: string) => `${apiOrigin}/api${path}`;
+
+export interface OfferDraft {
+  marketplace_slug: string;
+  original_url: string;
+  affiliate_url: string;
+  title: string;
+  current_price: number | null;
+  image_url: string;
+  notice: string;
+}
 export function initialize(config: PublicConfig) {
   if (config.configured && !auth) auth = createClient(config.supabaseUrl, config.supabaseAnonKey);
 }

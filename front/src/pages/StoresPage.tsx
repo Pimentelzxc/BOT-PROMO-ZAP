@@ -59,7 +59,6 @@ export function StoresPage(props: PageProps) {
     if (current) setForm({ ...current });
     setCredentials({});
     setClearCredentials(false);
-    setError('');
   }, [selected, configs]);
   function field(key: string, value: unknown) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -75,16 +74,25 @@ export function StoresPage(props: PageProps) {
       const nonEmpty = Object.fromEntries(
         Object.entries(credentials).filter(([, value]) => value.trim()),
       );
-      await api(`/discovery/stores/${selected}`, {
+      const pause = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'pause';
+      const start = form.mode === 'official_api' && !pause && !clearCredentials;
+      if (pause || clearCredentials) {
+        settings.collection_enabled = false;
+        settings.auto_publish_enabled = false;
+      }
+      const result = await api(`/discovery/stores/${selected}`, {
         method: 'PUT',
         body: JSON.stringify({
           settings,
-          ...(Object.keys(nonEmpty).length ? { credentials: nonEmpty } : {}),
+          ...(!clearCredentials && !pause && Object.keys(nonEmpty).length ? { credentials: nonEmpty } : {}),
           clear_credentials: clearCredentials,
+          ...(start ? { start_collection: true } : {}),
         }),
       });
       props.onChanged();
-      props.notify('Configuração da loja salva. Coleta e publicação mantêm permissões separadas.');
+      if (result.collection_error) setError(result.collection_error);
+      else if (result.collection) props.notify(`API conectada. ${result.collection.collected} produtos recebidos.${status?.official_schedule_available ? ' As próximas buscas seguem o intervalo da loja.' : ''}`);
+      else props.notify(pause ? 'Coleta pausada.' : 'Configuração da loja salva.');
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -136,7 +144,9 @@ export function StoresPage(props: PageProps) {
             ? 'Entre para salvar configurações. Os campos abaixo mostram os padrões da instalação.'
             : status?.worker_enabled
               ? 'Coletor em segundo plano habilitado no servidor. Só lojas autorizadas e ativadas serão consultadas.'
-              : 'Agendamento em segundo plano desativado. Configure DISCOVERY_WORKER_ENABLED e a chave de serviço para executá-lo; a coleta manual continua disponível.'}{' '}
+              : status?.official_schedule_available
+                ? 'Ao conectar uma API, o painel inicia a primeira busca e agenda as próximas pelo intervalo escolhido.'
+                : 'Ao conectar uma API, o painel inicia a primeira busca. O agendamento requer a chave de serviço no backend.'}{' '}
           <strong>Scraping, feeds e importações manuais nunca são enviados automaticamente.</strong>
         </span>
       </div>
@@ -146,7 +156,7 @@ export function StoresPage(props: PageProps) {
             <button
               key={item.store_slug}
               className={`store-selector-item ${item.store_slug === selected ? 'selected' : ''}`}
-              onClick={() => setSelected(item.store_slug)}
+              onClick={() => { setSelected(item.store_slug); setError(''); }}
             >
               <span className={`store-logo store-${item.store_slug}`}>{item.name[0]}</span>
               <span>
@@ -205,7 +215,7 @@ export function StoresPage(props: PageProps) {
               </select>
             </label>
             <div className="permission-cards">
-              <label className="permission-card">
+              {form.mode !== 'official_api' && <label className="permission-card">
                 <input
                   type="checkbox"
                   checked={form.collection_enabled}
@@ -219,7 +229,7 @@ export function StoresPage(props: PageProps) {
                   <strong>Permitir coleta</strong>
                   <small>Consulta somente fontes autorizadas e registra descobertas.</small>
                 </span>
-              </label>
+              </label>}
               <label className="permission-card">
                 <input
                   type="checkbox"
@@ -420,6 +430,7 @@ export function StoresPage(props: PageProps) {
           </section>
           <section className="panel form-panel">
             <h2>Permissões de uso e retenção</h2>
+            {form.mode !== 'official_api' && <>
             <label className="checkbox-label">
               <input
                 type="checkbox"
@@ -444,6 +455,7 @@ export function StoresPage(props: PageProps) {
                 placeholder="Documento, contrato ou condições aplicáveis à coleta"
               />
             </label>
+            </>}
             <label className="checkbox-label">
               <input
                 type="checkbox"
@@ -532,8 +544,11 @@ export function StoresPage(props: PageProps) {
               disabled={busy || collecting || !props.authenticated}
             >
               <Save size={16} />
-              {busy ? 'Salvando…' : 'Salvar configurações'}
+              {busy ? 'Salvando…' : form.mode === 'official_api' && !clearCredentials ? 'Conectar e coletar' : 'Salvar configurações'}
             </button>
+            {form.mode === 'official_api' && form.collection_enabled && (
+              <button type="submit" value="pause" className="button" disabled={busy || collecting || !props.authenticated}>Pausar coleta</button>
+            )}
             <button
               className="button"
               type="button"

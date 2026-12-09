@@ -5,6 +5,7 @@ import {
   ArrowRight,
   BellRing,
   Boxes,
+  BarChart3,
   ChartNoAxesCombined,
   Check,
   ChevronLeft,
@@ -14,6 +15,9 @@ import {
   Clock3,
   ExternalLink,
   FileText,
+  Globe,
+  Image as ImageIcon,
+  Inbox,
   LayoutDashboard,
   Link2,
   LogIn,
@@ -26,6 +30,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Send,
   Settings2,
   ShieldCheck,
   Tag,
@@ -42,6 +47,7 @@ import {
   money,
   stores,
   type Offer,
+  type OfferDraft,
   type PublicConfig,
 } from './lib';
 import { Badge, Empty, Loading, Modal } from './components';
@@ -51,6 +57,9 @@ import { RadarPage } from './pages/RadarPage';
 import { ComparatorPage } from './pages/ComparatorPage';
 import { AlertsPage } from './pages/AlertsPage';
 import { DiagnosticsPage } from './pages/DiagnosticsPage';
+import { OfferInboxPage } from './pages/OfferInboxPage';
+import { DestinationPage, BrandPage, ImagesPage, SitePage, useWorkspace } from './pages/WorkspacePages';
+import { MetricsPage, RecentPostings, type Metrics } from './pages/MetricsPage';
 const PriceHistoryPage = lazy(() => import('./pages/PriceHistoryPage'));
 import {
   AffiliatePage,
@@ -73,6 +82,12 @@ type Page =
   | 'dashboard'
   | 'offers'
   | 'new'
+  | 'offer-inbox'
+  | 'destination'
+  | 'brand'
+  | 'site'
+  | 'images'
+  | 'metrics'
   | 'products'
   | 'queue'
   | 'templates'
@@ -83,9 +98,24 @@ const navigationGroups: { title: string; items: { id: Page; name: string; icon: 
   { title: 'Publicação', items: [
     { id: 'dashboard', name: 'Visão geral', icon: LayoutDashboard },
     { id: 'new', name: 'Nova oferta', icon: Plus },
+    { id: 'offer-inbox', name: 'Caixa de entrada', icon: Inbox },
     { id: 'queue', name: 'Fila de publicações', icon: ClipboardList },
     { id: 'offers', name: 'Minhas ofertas', icon: Tag },
     { id: 'templates', name: 'Mensagens', icon: FileText },
+  ] },
+  { title: 'Integrações e ajustes', items: [
+    { id: 'whatsapp', name: 'WhatsApp', icon: MessageCircle },
+    { id: 'destination', name: 'Canal de publicação', icon: Send },
+    { id: 'affiliates', name: 'Afiliados', icon: Link2 },
+    { id: 'settings', name: 'Horário e limites', icon: Clock3 },
+    { id: 'stores', name: 'Lojas e automação', icon: Settings2 },
+    { id: 'diagnostics', name: 'Diagnóstico', icon: ShieldCheck },
+  ] },
+  { title: 'Divulgação e resultados', items: [
+    { id: 'metrics', name: 'Métricas', icon: BarChart3 },
+    { id: 'brand', name: 'Marca e mensagens', icon: Tag },
+    { id: 'site', name: 'Site de ofertas', icon: Globe },
+    { id: 'images', name: 'Imagens', icon: ImageIcon },
   ] },
   { title: 'Pesquisa', items: [
     { id: 'explore', name: 'Explorar Ofertas', icon: Search },
@@ -94,13 +124,6 @@ const navigationGroups: { title: string; items: { id: Page; name: string; icon: 
     { id: 'history', name: 'Histórico de Preços', icon: TrendingUp },
     { id: 'alerts', name: 'Alertas', icon: BellRing },
     { id: 'products', name: 'Produtos', icon: Boxes },
-  ] },
-  { title: 'Integrações e ajustes', items: [
-    { id: 'whatsapp', name: 'WhatsApp', icon: MessageCircle },
-    { id: 'affiliates', name: 'Afiliados', icon: Link2 },
-    { id: 'stores', name: 'Lojas e automação', icon: Settings2 },
-    { id: 'diagnostics', name: 'Diagnóstico', icon: ShieldCheck },
-    { id: 'settings', name: 'Configurações', icon: Settings2 },
   ] },
 ];
 const navigation = navigationGroups.flatMap((group) => group.items);
@@ -128,6 +151,8 @@ export function App() {
   const [toast, setToast] = useState<{ text: string; error: boolean } | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [edit, setEdit] = useState<Offer | null>(null);
+  const [draft, setDraft] = useState<OfferDraft | null>(null);
+  const [reviewOfferId, setReviewOfferId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [installPrompt, setInstallPrompt] = useState<any>(null);
   const [stopping, setStopping] = useState(false);
@@ -138,7 +163,10 @@ export function App() {
     location.hash = next;
     setPage(next);
     setMobile(false);
-    if (next !== 'new') setEdit(null);
+    if (next !== 'new') {
+      setEdit(null);
+      setDraft(null);
+    }
   }
   useEffect(() => {
     const handler = () => {
@@ -228,6 +256,7 @@ export function App() {
     );
   const editOffer = (offer: Offer) => {
     setEdit(offer);
+    setDraft(null);
     navigate('new');
   };
   return (
@@ -254,7 +283,10 @@ export function App() {
                   aria-current={page === item.id ? 'page' : undefined}
                   onClick={() => {
                     setMobile(false);
-                    if (item.id === 'new') setEdit(null);
+                    if (item.id === 'new') {
+                      setEdit(null);
+                      setDraft(null);
+                    }
                   }}
                 >
                   <item.icon size={18} />
@@ -395,7 +427,15 @@ export function App() {
               onSetup={() => (config?.configured ? setLogin(true) : setGuide(true))}
             />
           )}
-          {page === 'new' && <NewOffer {...props} edit={edit} />}
+          {page === 'new' && <NewOffer {...props} edit={edit} draft={draft} onReview={(id) => {
+            setReviewOfferId(id);
+            navigate('queue');
+          }} />}
+          {page === 'offer-inbox' && <OfferInboxPage {...props} onPrepare={(offer) => {
+            setDraft(offer);
+            setEdit(null);
+            navigate('new');
+          }} />}
           {page === 'explore' && <ExplorePage {...props} />}
           {page === 'radar' && <RadarPage {...props} />}
           {page === 'comparator' && <ComparatorPage {...props} />}
@@ -411,11 +451,16 @@ export function App() {
             access(<OffersPage {...props} onEdit={editOffer} initialSearch={search} />)}
           {page === 'products' &&
             access(<OffersPage {...props} onEdit={editOffer} products initialSearch="" />)}
-          {page === 'queue' && access(<QueuePage {...props} onEdit={editOffer} />)}
+          {page === 'queue' && access(<QueuePage {...props} onEdit={editOffer} reviewOfferId={reviewOfferId} onReviewed={() => setReviewOfferId(null)} />)}
           {page === 'templates' && access(<TemplatesPage {...props} />)}
           {page === 'affiliates' && access(<AffiliatePage {...props} />)}
           {page === 'settings' && access(<SettingsPage {...props} />)}
           {page === 'whatsapp' && <WhatsAppPage {...props} />}
+          {page === 'destination' && access(<DestinationPage {...props} />)}
+          {page === 'brand' && access(<BrandPage {...props} />)}
+          {page === 'site' && access(<SitePage {...props} />)}
+          {page === 'images' && access(<ImagesPage {...props} />)}
+          {page === 'metrics' && access(<MetricsPage {...props} />)}
           <footer><span>Vorka Promo</span><span>Horário de Brasília</span></footer>
         </main>
       </div>
@@ -588,6 +633,14 @@ function Login({ onClose, notify }: { onClose: () => void; notify: PageProps['no
 }
 
 function Dashboard(props: PageProps & { ready: boolean; onSetup: () => void }) {
+  const { data: workspace } = useWorkspace(props.refresh, props.authenticated);
+  const [metrics, setMetrics] = useState<Metrics | null>(null);
+  useEffect(() => {
+    if (!props.authenticated) { setMetrics(null); return; }
+    let active = true;
+    api<Metrics>('/workspace/metrics').then((result) => { if (active && result.totals) setMetrics(result); }).catch(() => {});
+    return () => { active = false; };
+  }, [props.authenticated, props.refresh]);
   const [data, setData] = useState<any>(null);
   const [recent, setRecent] = useState<Offer[]>([]);
   const [busy, setBusy] = useState(false);
@@ -692,6 +745,27 @@ function Dashboard(props: PageProps & { ready: boolean; onSetup: () => void }) {
           </section>
         ))}
       </div>
+      {workspace?.schedule.next && <div className="notice workspace-summary"><Clock3 size={18} />
+        <span>Próxima janela de postagem automática em {dateTime(workspace.schedule.next)}.</span>
+        <button onClick={() => props.navigate('settings')}>Ajustar horário</button>
+      </div>}
+      {metrics && (
+        <div className="dashboard-grid workspace-summary">
+          <section className="panel form-panel">
+            <div className="panel-heading"><h2>Resultados em 7 dias</h2><button className="button" onClick={() => props.navigate('metrics')}>Ver métricas</button></div>
+            <div className="field-grid">
+              <div><p className="muted">Comissão nos relatórios</p><strong>{money(metrics.totals.commission)}</strong></div>
+              <div><p className="muted">Vendas nos relatórios</p><strong>{metrics.totals.sales}</strong></div>
+              <div><p className="muted">Cliques rastreados</p><strong>{metrics.totals.clicks}</strong></div>
+              <div><p className="muted">Canal de publicação</p><strong>{workspace?.channel.channel_name || '—'}</strong></div>
+            </div>
+          </section>
+          <section className="panel form-panel">
+            <div className="panel-heading"><h2>Últimas postagens</h2><button className="button" onClick={() => props.navigate('queue')}>Ver fila</button></div>
+            {metrics.latest.length ? <RecentPostings rows={metrics.latest.slice(0, 4)} /> : <p className="muted">Nenhuma publicação registrada.</p>}
+          </section>
+        </div>
+      )}
       <div className="dashboard-grid">
         <section className="panel publications-panel">
           <div className="panel-heading">

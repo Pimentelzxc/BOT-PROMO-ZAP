@@ -4,7 +4,9 @@ Central de ofertas e marketing de afiliados com React, Vite, TypeScript, Tailwin
 
 **Lojas disponíveis: Mercado Livre, Shopee, Amazon, Magalu e AliExpress.** Magalu mantém o programa [Influenciador Magalu](https://www.magazinevoce.com.br/); neste app, Magalu e AliExpress usam links manuais ou feeds autorizados, sem API de coleta integrada. Pichau, KaBuM! e Terabyte foram retiradas das opções e das novas coletas. Seus registros históricos permanecem disponíveis.
 
-**Mercado Livre sem aplicação:** conecte sua própria sessão pelo cURL do gerador de links em **Afiliados → Mercado Livre**. O Vorka gera e valida links no cadastro de ofertas; a sessão fica criptografada no Docker local. Consulte [o passo a passo e os limites](docs/MERCADO_LIVRE_SESSAO.md). Essa conexão não habilita busca nem publicação autônomas.
+**Mercado Livre sem aplicação:** conecte sua própria sessão pelo cURL do gerador de links em **Afiliados → Mercado Livre**. O Vorka gera e valida links no cadastro de ofertas e na Caixa de entrada. A sessão fica criptografada no Docker local e é usada para preparar anúncios específicos. Consulte [o passo a passo e os limites](docs/MERCADO_LIVRE_SESSAO.md).
+
+**Operação diária:** em **Caixa de entrada**, crie um grupo privado do WhatsApp para preparar ofertas encaminhadas. **Canal de publicação** e **Horário e limites** controlam a automação, **Métricas** reúne cliques, postagens e relatórios de vendas, e **Site de ofertas** configura a vitrine pública. Consulte [o guia do painel](docs/PAINEL.md).
 
 **Arquitetura atual: coleta e publicação independentes.** O cadastro manual e os fluxos do MVP foram preservados. “Explorar Ofertas”, configuração individual de lojas, histórico, classificação e worker opcional permanecem disponíveis. Consulte [o guia de automação](docs/AUTOMACAO.md) para ativação e limites reais de cada integração.
 
@@ -24,7 +26,7 @@ Central de ofertas e marketing de afiliados com React, Vite, TypeScript, Tailwin
 - Dashboard com contagens reais, gráfico de sete dias no fuso de São Paulo, produtos e atividades recentes.
 - Cadastro, edição, exclusão e busca paginada de ofertas; prevenção de duplicidade e validação de valores.
 - Importação de **anúncios específicos do Mercado Livre**, pela API oficial e com token autorizado. Catálogos, links curtos, acessos recusados ou dados indisponíveis exigem preenchimento manual.
-- Links de afiliado manuais para Mercado Livre, Shopee, Amazon, AliExpress e Magalu. Nenhuma URL é transformada em link de afiliado adicionando parâmetros arbitrários.
+- Links de afiliado manuais para Mercado Livre, Shopee, Amazon, AliExpress e Magalu. Na Caixa de entrada, o ID da Amazon gera o link do produto com a tag cadastrada.
 - Templates editáveis, modelo padrão, prévia do rascunho, omissão de campos opcionais e aviso obrigatório de comissão.
 - Fila com aprovação, cancelamento, edição, reagendamento, liberação para agora e preparação da publicação manual.
 - Mensagem com link rastreável, cópia do conteúdo e abertura da imagem para salvar. Registro da publicação somente após confirmação explícita do administrador.

@@ -65,7 +65,7 @@ export function AffiliatePage(props: PageProps) {
             <span className={`store-logo store-${slug}`}>{name.slice(0, 1)}</span>
             <strong>{name}</strong>
             <Badge tone={slug === 'mercado-livre' ? 'purple' : 'neutral'}>
-              {slug === 'mercado-livre' ? 'Sessão ou API' : 'Links manuais'}
+              {slug === 'mercado-livre' ? 'Sessão ou API' : slug === 'amazon' ? 'ID de associado' : 'Links manuais'}
             </Badge>
             <span>
               {(slug === 'mercado-livre' && sessionConfigured) || accounts.find((a) => a.marketplace_slug === slug)
@@ -79,7 +79,9 @@ export function AffiliatePage(props: PageProps) {
       <form className="panel form-panel affiliate-form" onSubmit={save}>
         <h2>{stores[selected]}{selected === 'mercado-livre' ? ' · API opcional' : ''}</h2>
         <p className="muted">
-          O identificador é usado para organização. Ele não é adicionado automaticamente às URLs.
+          {selected === 'amazon'
+            ? 'Seu ID é usado para gerar o link de afiliado ao preparar uma oferta na Caixa de entrada. Para buscar produtos automaticamente, conecte a Creators API em Lojas e automação.'
+            : 'Use este identificador para organizar as contas dos seus programas de afiliados.'}
         </p>
         {selected === 'magalu' && (
           <p className="muted">
@@ -91,11 +93,11 @@ export function AffiliatePage(props: PageProps) {
           </p>
         )}
         <label>
-          Identificador da conta
+          {selected === 'amazon' ? 'ID de associado da Amazon' : 'Identificador da conta'}
           <input
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
-            placeholder="Seu ID, tag ou nome de conta"
+            placeholder={selected === 'amazon' ? 'vorkapromo-20' : 'Seu ID, tag ou nome de conta'}
             maxLength={200}
           />
         </label>

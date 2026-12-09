@@ -61,7 +61,7 @@ O administrador concluiu o pareamento durante esta integração, e o backend Doc
 
 ## Canal e publicação
 
-A integração Docker não habilita publicação. `WHATSAPP_CHANNEL_VERIFIED` e `WHATSAPP_CHANNEL_MEDIA_VERIFIED` continuam desativados, e o canal não é escolhido automaticamente. Nenhuma mensagem de teste foi enviada.
+A integração Docker conecta o backend ao provedor. O administrador configura `WHATSAPP_CHANNEL_VERIFIED` e `WHATSAPP_CHANNEL_MEDIA_VERIFIED` após validar o canal. Para testar sem enviar mensagens, use o modo de teste no painel.
 
 Após conectar a conta, informe o JID do único canal administrado em `WHATSAPP_CHANNEL_JID`. Confirme o suporte da release instalada a `@newsletter` e as permissões reais antes de marcar a validação. O endpoint raiz da Evolution desta instalação informa versão **2.3.7**; isso foi observado no serviço em execução, não inferido da tag `latest`. Suporte a canal, mídia e entrega continuam sujeitos à implementação efetiva da release e ao protocolo.
 
@@ -76,6 +76,8 @@ Depois, siga [V1.md](V1.md): diagnósticos, teste completo sem envio e autoriza�
 Se a Evolution for **recriada** pelo Compose dela, a conexão adicional pode desaparecer. Execute novamente `node scripts/docker-local.mjs up` para restaurá-la. Reiniciar um container existente preserva sua conexão de rede.
 
 O marcador de emergência do Vorka fica no volume `vorka-state`. As sessões, banco e cache da Evolution continuam nos volumes da instalação original. O Supabase guarda apenas os dados do Vorka; o banco da Evolution não consome a cota do Supabase.
+
+A Caixa de entrada também usa `vorka-state` para registrar seu grupo dedicado. Mantenha `DATABASE_SAVE_DATA_NEW_MESSAGE=true` na Evolution para que os links encaminhados fiquem disponíveis ao Vorka. O painel consulta as mensagens do próprio número conectado nesse grupo.
 
 Para parar somente o Vorka, mantendo a Evolution e seus dados:
 

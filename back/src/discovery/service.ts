@@ -22,6 +22,9 @@ import { evaluateTrackedOffers, radarMessageFor } from '../radar/evaluate.js';
 import { paymentKey } from '../radar/domain.js';
 import { publicationPolicy, publicationSignal } from '../operations/guard.js';
 import { recordIntegrationActivity, workerHeartbeat } from '../operations/telemetry.js';
+import { destinationAllows } from '../workspace-state.js';
+
+export const officialConnectionNote = 'Coleta iniciada ao conectar as credenciais da API oficial pelo painel.';
 
 export function credentialsFor(
   settings: StoreSettings & { encrypted_credentials?: string },
@@ -81,7 +84,7 @@ export async function collectStore(
   settings: StoreSettings,
   config: Config,
   owner?: string,
-  options: { radarMode?: boolean; enqueueRadar?: boolean } = {},
+  options: { radarMode?: boolean; enqueueRadar?: boolean; collectionOnly?: boolean } = {},
 ) {
   if (!(activeStoreSlugs as readonly string[]).includes(settings.store_slug))
     throw new AppError(
@@ -125,10 +128,10 @@ export async function collectStore(
     } else throw new AppError(422, 'Selecione uma modalidade de coleta válida.');
     const offers = await ingest(db, settings, settings.mode, candidates, owner, {
       radarManaged: options.radarMode,
-      enqueueRadar: options.enqueueRadar,
+      enqueueRadar: options.collectionOnly ? false : options.enqueueRadar,
     });
     count = offers.length;
-    if (!options.radarMode && settings.mode === 'official_api' && settings.auto_publish_enabled) {
+    if (!options.collectionOnly && !options.radarMode && settings.mode === 'official_api' && settings.auto_publish_enabled) {
       for (const offer of offers)
         if (!autoBlockReasons(offer, settings).length)
           dbCheck(
@@ -172,6 +175,7 @@ export async function collectStore(
 }
 export async function processAutomatic(db: SupabaseClient, queue: any, config: Config) {
   if (!(await publicationPolicy(db, config, queue.user_id)).live) return;
+  if (!(await destinationAllows(config, queue.user_id))) return;
   const publisher = createPublisher(config);
   if (!publisher.enabled) return;
   if (
@@ -184,7 +188,7 @@ export async function processAutomatic(db: SupabaseClient, queue: any, config: C
     await db.from('offers').select('*,discovered_offers(*)').eq('id', queue.offer_id).maybeSingle(),
   );
   const discovered = offer?.discovered_offers;
-  if (!discovered) return;
+  if (!discovered || !(await destinationAllows(config, queue.user_id, discovered))) return;
   if (!(await publicationPolicy(db, config, queue.user_id, discovered.store_slug)).live) return;
   const settings = dbCheck(
     await db
@@ -228,7 +232,8 @@ export async function processAutomatic(db: SupabaseClient, queue: any, config: C
   const latest = rows.find((row) => row.id === discovered.id);
   if (
     !latest ||
-    autoBlockReasons(latest, settings, Date.now(), false, Boolean(queue.radar_match_id)).length
+    autoBlockReasons(latest, settings, Date.now(), false, Boolean(queue.radar_match_id)).length ||
+    !(await destinationAllows(config, queue.user_id, latest))
   )
     return;
   const claim = dbCheck(await db.rpc('claim_auto_publication', { p_id: queue.id }));
@@ -243,7 +248,8 @@ export async function processAutomatic(db: SupabaseClient, queue: any, config: C
     .send(message, settings.images_allowed ? latest.image_url : null, {
       signal: sending.signal,
       beforeSend: async () =>
-        Boolean((await publicationPolicy(db, config, queue.user_id, discovered.store_slug)).live),
+        Boolean((await publicationPolicy(db, config, queue.user_id, discovered.store_slug)).live) &&
+        await destinationAllows(config, queue.user_id, latest),
     })
     .finally(sending.release);
   dbCheck(
@@ -270,7 +276,6 @@ export async function processAutomatic(db: SupabaseClient, queue: any, config: C
 export function startDiscoveryWorker(config: Config) {
   if (
     config.adminEmails.length !== 1 ||
-    !config.discovery?.workerEnabled ||
     !config.serviceRoleKey ||
     !config.supabaseUrl
   )
@@ -289,7 +294,7 @@ export function startDiscoveryWorker(config: Config) {
       let ok = true;
       try {
         // Envio com resultado incerto nunca volta automaticamente à tentativa.
-        dbCheck(
+        if (config.discovery?.workerEnabled) dbCheck(
           await db
             .from('publication_queue')
             .update({
@@ -303,26 +308,28 @@ export function startDiscoveryWorker(config: Config) {
             .eq('status', 'publishing')
             .lt('lease_until', new Date().toISOString()),
         );
-        const due =
-          dbCheck(
-            await db
-              .from('store_settings')
-              .select('*')
-              .eq('collection_enabled', true)
-              .in('store_slug', [...activeStoreSlugs])
-              .lte('next_run_at', new Date().toISOString())
-              .order('next_run_at')
-              .limit(4),
-          ) || [];
+        let scheduled = db
+          .from('store_settings')
+          .select('*')
+          .eq('collection_enabled', true)
+          .in('store_slug', [...activeStoreSlugs])
+          .lte('next_run_at', new Date().toISOString())
+          .order('next_run_at')
+          .limit(4);
+        if (!config.discovery?.workerEnabled)
+          scheduled = scheduled.eq('mode', 'official_api').eq('authorization_note', officialConnectionNote);
+        const due = dbCheck(await scheduled) || [];
         for (const settings of due) {
           if (!(await admin(settings.user_id))) continue;
           try {
-            await collectStore(db, settings, config, settings.user_id);
+            await collectStore(db, settings, config, settings.user_id, {
+              collectionOnly: !config.discovery?.workerEnabled,
+            });
           } catch {
             /* Detalhes seguros ficam no histórico da coleta. */
           }
         }
-        if (!createPublisher(config).enabled) return;
+        if (!config.discovery?.workerEnabled || !createPublisher(config).enabled) return;
         const queued =
           dbCheck(
             await db

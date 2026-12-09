@@ -51,12 +51,15 @@ export function createVorkaChannelRouter(
       viewer_metadata_keys: metadata.viewer_metadata && typeof metadata.viewer_metadata === 'object' ? Object.keys(metadata.viewer_metadata).slice(0,12) : [],
     });
     const rawName = metadata?.thread_metadata?.name?.text || metadata?.name;
-    return { socket, id, role, name: typeof rawName === 'string' ? rawName.slice(0,200) : null };
+    const rawFollowers = metadata?.thread_metadata?.subscribers_count ?? metadata?.subscribers;
+    const parsed = typeof rawFollowers === 'number' || /^\d+$/.test(rawFollowers ?? '') ? Number(rawFollowers) : NaN;
+    const followers = Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
+    return { socket, id, role, name: typeof rawName === 'string' ? rawName.slice(0,200) : null, followers };
   }
   router.post('/resolve/:instanceName', ...guards, async (req, res) => {
     try {
-      const { id, name, role } = await resolve(String(req.params.instanceName));
-      return res.json({ id, name, role, adapter: 'vorka-channel-v1', media: true, media_types: ['image/jpeg'] });
+      const { id, name, role, followers } = await resolve(String(req.params.instanceName));
+      return res.json({ id, name, role, followers, adapter: 'vorka-channel-v1', media: true, media_types: ['image/jpeg'] });
     } catch (error: any) { return res.status(422).json({
       error: 'Não foi possível confirmar o canal e a permissão de administrador. Nenhuma mensagem enviada.',
       code: error?.channelCode || 'WHATSAPP_METADATA_QUERY_FAILED',

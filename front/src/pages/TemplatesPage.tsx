@@ -4,8 +4,14 @@ import { api, defaultTemplate } from '../lib';
 import { Badge, Empty } from '../components';
 import type { PageProps } from '../App';
 import { Heading, ErrorNotice } from './page-ui';
+import { previewMessage } from './NewOffer';
+import { useWorkspace } from './WorkspacePages';
+
+const sample = { title: 'Controle sem fio', original_price: '249.90', current_price: '189.90',
+  coupon: 'CUPOMEXEMPLO', affiliate_url: '[seu link de afiliado]', description: 'Confira as condições na loja.' };
 
 export function TemplatesPage(props: PageProps) {
+  const { data: workspace } = useWorkspace(props.refresh);
   const [items, setItems] = useState<any[]>([]);
   const [id, setId] = useState<string | undefined>();
   const [name, setName] = useState('Oferta Vorka');
@@ -113,7 +119,12 @@ export function TemplatesPage(props: PageProps) {
             {busy ? 'Salvando…' : 'Salvar modelo'}
           </button>
         </form>
-        <section className="panel form-panel">
+        <div className="form-stack">
+          <section className="panel form-panel">
+            <h2>Prévia da mensagem</h2>
+            <div className="message-bubble">{previewMessage(sample, body, workspace?.brand.name || 'Vorka Promo')}</div>
+          </section>
+          <section className="panel form-panel">
           <h2>Meus modelos</h2>
           <p className="muted">
             Até 50 modelos exibidos. Se nenhum padrão for definido, o modelo Vorka será utilizado.
@@ -142,7 +153,8 @@ export function TemplatesPage(props: PageProps) {
               description="Personalize o texto ao lado e salve para usar nas próximas ofertas."
             />
           )}
-        </section>
+          </section>
+        </div>
       </div>
     </>
   );

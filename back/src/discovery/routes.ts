@@ -16,7 +16,7 @@ import {
   storeSlugs,
   type StoreSettings,
 } from './domain.js';
-import { collectStore, dbCheck } from './service.js';
+import { collectStore, credentialsFor, dbCheck, officialConnectionNote } from './service.js';
 import { allowedPublicUrl, assertRobots, publicRequest } from './network.js';
 import { createPublisher } from './publisher.js';
 import { evaluateTrackedOffers } from '../radar/evaluate.js';
@@ -52,6 +52,7 @@ export function discoveryRouter(config: Config) {
     route(async (_req, res) =>
       res.json({
         worker_enabled: Boolean(config.discovery?.workerEnabled && config.serviceRoleKey),
+        official_schedule_available: Boolean(config.serviceRoleKey && config.adminEmails.length),
         publisher: {
           enabled: createPublisher(config).enabled,
           mode: createPublisher(config).enabled ? 'evolution' : 'manual',
@@ -103,13 +104,22 @@ export function discoveryRouter(config: Config) {
       const slug = z.enum(activeStoreSlugs).parse(req.params.slug);
       const input = z
         .object({
-          settings: storeSettingsSchema,
+          settings: z.record(z.string(), z.unknown()),
           credentials: credentialsSchema.optional(),
           clear_credentials: z.boolean().default(false),
+          start_collection: z.boolean().default(false),
         })
         .strict()
         .parse(req.body);
-      const settings = input.settings;
+      const start = input.start_collection;
+      if (start && (input.settings.mode !== 'official_api' || input.clear_credentials))
+        throw new AppError(422, 'Selecione API oficial e mantenha as credenciais para iniciar a coleta.');
+      const settings = storeSettingsSchema.parse(start ? {
+        ...input.settings,
+        collection_enabled: true,
+        collection_authorized: true,
+        authorization_note: officialConnectionNote,
+      } : input.settings);
       if (settings.mode === 'official_api' && !['mercado-livre', 'shopee', 'amazon'].includes(slug))
         throw new AppError(422, 'API oficial indisponível para esta loja.');
       if (settings.mode === 'scraping' && !['pichau', 'kabum', 'terabyte'].includes(slug))
@@ -131,9 +141,18 @@ export function discoveryRouter(config: Config) {
         store_slug: slug,
         next_run_at: new Date().toISOString(),
       };
-      if (input.credentials && Object.keys(input.credentials).length)
+      let credentials = input.credentials;
+      if (start) {
+        const saved = dbCheck(await req.db.from('store_settings').select('*').eq('store_slug', slug).maybeSingle());
+        credentials = { ...(saved ? credentialsFor(saved, config) : {}), ...input.credentials };
+        if (!credentialKeys[slug]?.every((key) => credentials?.[key as keyof typeof credentials]))
+          throw new AppError(422, 'Complete as credenciais da API oficial desta loja.');
+        if (slug === 'mercado-livre' ? !settings.seller_id : !settings.keywords.length)
+          throw new AppError(422, slug === 'mercado-livre' ? 'Informe o ID do vendedor autorizado.' : 'Informe pelo menos uma palavra-chave para a busca.');
+      }
+      if (credentials && Object.keys(credentials).length)
         payload.encrypted_credentials = seal(
-          JSON.stringify(input.credentials),
+          JSON.stringify(credentials),
           config.encryptionKey,
           `${req.userId}:discovery:${slug}`,
         );
@@ -141,6 +160,18 @@ export function discoveryRouter(config: Config) {
       dbCheck(
         await req.db.from('store_settings').upsert(payload, { onConflict: 'user_id,store_slug' }),
       );
+      if (start) {
+        try {
+          const result = await collectStore(req.db, payload as unknown as StoreSettings, config, undefined, {
+            collectionOnly: true,
+          });
+          res.json({ ok: true, collection: result });
+        } catch (error) {
+          if (!(error instanceof AppError)) throw error;
+          res.json({ ok: true, collection_error: error.message });
+        }
+        return;
+      }
       res.json({ ok: true });
     }),
   );
